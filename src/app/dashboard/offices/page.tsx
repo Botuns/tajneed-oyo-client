@@ -27,19 +27,22 @@ export default function OfficeDashboard() {
     (sum, office) => sum + office.totalOfficers,
     0
   );
-  const avgOfficersPerOffice = Math.round(totalOfficers / offices.length);
+  const avgOfficersPerOffice = offices.length
+    ? Math.round(totalOfficers / offices.length)
+    : 0;
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <div className="flex items-center justify-between">
+    // No extra page padding: the dashboard layout's <main> already pads.
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Offices</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Offices</h1>
           <p className="text-muted-foreground">
             Manage and monitor all office locations and their officers.
           </p>
         </div>
         {/* <CreateOfficeDialog /> */}
         {/* button to navigate to create an office */}
-        <Button onClick={navigateToCreateOffice} size="lg">
+        <Button onClick={navigateToCreateOffice} size="lg" className="sm:shrink-0">
           <Plus className="mr-2 h-4 w-4" />
           Create Office
         </Button>
@@ -83,13 +86,13 @@ export default function OfficeDashboard() {
       </div>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="p-4 sm:p-6">
           <CardTitle>Office Locations</CardTitle>
           <CardDescription>
             A list of all offices and their key information.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
           <Suspense fallback={<div>Loading...</div>}>
             <OfficeTable />
           </Suspense>

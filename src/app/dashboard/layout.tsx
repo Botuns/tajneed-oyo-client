@@ -23,11 +23,13 @@ export default function DashboardLayout({
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full">
+      <div className="flex min-h-screen w-full min-w-0">
         <DashboardSidebar />
-        <SidebarInset className="flex flex-col">
+        {/* min-w-0 lets the content column shrink to the viewport so wide
+            tables scroll inside their own containers instead of widening the page */}
+        <SidebarInset className="flex min-w-0 flex-col">
           <DashboardHeader />
-          <main className="flex-1 p-4 sm:p-8">{children}</main>
+          <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
         </SidebarInset>
       </div>
     </SidebarProvider>

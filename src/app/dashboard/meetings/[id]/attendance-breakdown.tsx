@@ -159,11 +159,11 @@ export function AttendanceBreakdown({ meetingId }: { meetingId: string }) {
 
     return (
         <div className="rounded-xl border border-border bg-card">
-            <div className="flex items-center gap-3 border-b border-border p-5">
-                <div className="flex size-9 items-center justify-center rounded-lg bg-muted">
+            <div className="flex items-center gap-3 border-b border-border p-4 sm:p-5">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
                     <Users className="size-4 text-muted-foreground" />
                 </div>
-                <div>
+                <div className="min-w-0">
                     <h3 className="text-sm font-semibold">Attendance by Role</h3>
                     <p className="text-xs text-muted-foreground">
                         Officers, Dila Qaids, mulk members and walk-in guests
@@ -171,7 +171,7 @@ export function AttendanceBreakdown({ meetingId }: { meetingId: string }) {
                 </div>
             </div>
 
-            <div className="p-5">
+            <div className="p-4 sm:p-5">
                 {isLoading ? (
                     <div className="flex items-center justify-center py-8 text-muted-foreground">
                         <Loader2 className="size-5 animate-spin" />
@@ -210,7 +210,7 @@ function BreakdownBody({
     return (
         <div className="space-y-6">
             {stats && (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                     {ROLES.map((r) => (
                         <RoleSummaryCard key={r.key} label={r.label} stats={stats[r.key]} />
                     ))}

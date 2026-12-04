@@ -155,23 +155,37 @@ export function AttendanceRoster({
                 .filter(Boolean)
                 .join(", ");
 
+        // The officers list only has active officers; for past meetings the
+        // API also sends details of officers retired since (new imarah).
+        const expectedById = new Map(
+            (meeting.expectedOfficers ?? []).map((o) => [o.id, o])
+        );
+
         return Array.from(ids)
             .map((id) => {
                 const officer = officerById.get(id);
+                const former = officer ? undefined : expectedById.get(id);
+                const person = officer ?? former;
                 const checkedIn = checkedInMap.get(id);
                 const name =
                     checkedIn?.name ||
-                    (officer
-                        ? `${officer.firstName} ${officer.lastName}`.trim()
+                    (person
+                        ? `${person.firstName} ${person.lastName}`.trim()
                         : id);
                 return {
                     id,
                     name,
-                    email: checkedIn?.email || officer?.email || "",
-                    position: officer?.position || "",
-                    dila: officer?.dila || "",
-                    offices: officeNames(officer) || officer?.position || "",
-                    uniqueCode: officer?.uniqueCode || "",
+                    email: checkedIn?.email || person?.email || "",
+                    position: person?.position || "",
+                    dila: person?.dila || "",
+                    offices:
+                        officeNames(officer) ||
+                        (former?.isRetired ? `${former.position} (retired)` : "") ||
+                        person?.position ||
+                        "",
+                    uniqueCode: person?.uniqueCode?.startsWith("RETIRED-")
+                        ? ""
+                        : person?.uniqueCode || "",
                     checkedIn: checkedInMap.has(id),
                     checkInTime: checkInTimeById.get(id),
                 };
@@ -288,12 +302,12 @@ export function AttendanceRoster({
     return (
         <div className="rounded-xl border border-border bg-card">
             {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
-                <div className="flex items-center gap-3">
-                    <div className="flex size-9 items-center justify-center rounded-lg bg-muted">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4 sm:p-5">
+                <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
                         <Users className="size-4 text-muted-foreground" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                         <h3 className="text-sm font-semibold">Attendance</h3>
                         <p className="text-xs text-muted-foreground">
                             {checkedInCount} of {total} checked in · {rate}% attendance
@@ -329,7 +343,7 @@ export function AttendanceRoster({
             </div>
 
             {/* Insight tiles */}
-            <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 p-4 sm:p-5 lg:grid-cols-4">
                 <StatTile label="Expected" value={total} />
                 <StatTile label="Checked In" value={checkedInCount} tone="green" />
                 <StatTile label="Not Checked In" value={notCheckedIn} tone="amber" />
@@ -346,15 +360,16 @@ export function AttendanceRoster({
             </div>
 
             {/* Tabs + search */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
-                <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 sm:px-5">
+                {/* Full-width, equal tabs on phones so all three fit at 360px */}
+                <div className="flex w-full items-center gap-1 overflow-x-auto rounded-lg bg-muted p-1 sm:w-auto">
                     {tabs.map((t) => (
                         <button
                             key={t.key}
                             type="button"
                             onClick={() => setTab(t.key)}
                             className={cn(
-                                "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                                "flex-1 whitespace-nowrap rounded-md px-2 py-2 text-xs font-medium transition-colors sm:flex-none sm:px-3 sm:py-1.5",
                                 tab === t.key
                                     ? "bg-background text-foreground shadow-sm"
                                     : "text-muted-foreground hover:text-foreground"

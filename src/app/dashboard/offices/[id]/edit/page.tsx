@@ -54,14 +54,14 @@ export default function EditOfficePage() {
         <div className="space-y-6">
             {/* Header */}
             <div className="flex items-center gap-4">
-                <Button variant="ghost" size="icon" asChild>
+                <Button variant="ghost" size="icon" asChild className="shrink-0">
                     <Link href={`/dashboard/offices/${officeId}`}>
                         <ArrowLeft className="size-4" />
                     </Link>
                 </Button>
-                <div>
+                <div className="min-w-0">
                     <h1 className="text-2xl font-semibold tracking-tight">Edit Office</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className="mt-1 break-words text-sm text-muted-foreground">
                         Update details for &ldquo;{office.name}&rdquo;
                     </p>
                 </div>

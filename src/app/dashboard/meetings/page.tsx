@@ -35,7 +35,7 @@ export default function MeetingDashboard() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Meetings
@@ -44,7 +44,7 @@ export default function MeetingDashboard() {
             Manage and schedule all meetings
           </p>
         </div>
-        <Button asChild>
+        <Button asChild className="h-10 sm:h-9">
           <Link href="/dashboard/meetings/create">
             <Plus className="mr-2 size-4" />
             Create Meeting
@@ -97,14 +97,14 @@ export default function MeetingDashboard() {
 
       {/* Meetings Table */}
       <div className="rounded-xl border border-border bg-card">
-        <div className="flex items-center justify-between border-b border-border p-5">
-          <div>
+        <div className="flex items-center justify-between gap-3 border-b border-border p-4 sm:p-5">
+          <div className="min-w-0">
             <h3 className="section-header">All Meetings</h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {meetings.length} total meetings
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Button variant="outline" size="sm">
               Filter
             </Button>

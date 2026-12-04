@@ -7,11 +7,9 @@ import { useAuth } from "@/hooks/use-auth";
 import {
   Building2,
   CalendarCheck,
-  HelpCircle,
   LayoutDashboard,
   LogOut,
   Search,
-  Settings,
   Users,
   Users2,
   type LucideProps,
@@ -27,6 +25,7 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar";
 
 const navigation = [
@@ -46,18 +45,16 @@ const navigation = [
   },
   {
     label: "Management",
-    items: [
-      { title: "Check In Officer", href: "/dashboard/check-in", icon: Users },
-      { title: "Tajneed", href: "/dashboard/tajneed", icon: Users },
-      { title: "Settings", href: "/dashboard/settings", icon: Settings },
-    ],
+    items: [{ title: "Check In", href: "/dashboard/check-in", icon: Users }],
   },
 ];
 
-const footerItems = [
-  { title: "Get Help", href: "/help", icon: HelpCircle },
-  { title: "Settings", href: "/dashboard/settings", icon: Settings },
-];
+// A nav item stays highlighted on its sub-pages (e.g. a meeting's detail page),
+// which matters on phones where the breadcrumbs are hidden.
+function isActivePath(pathname: string, href: string) {
+  if (href === "/dashboard") return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 interface NavItemProps {
   item: {
@@ -66,12 +63,15 @@ interface NavItemProps {
     icon: React.ComponentType<LucideProps>;
   };
   isActive: boolean;
+  onNavigate?: () => void;
 }
 
-function NavItem({ item, isActive }: NavItemProps) {
+function NavItem({ item, isActive, onNavigate }: NavItemProps) {
   return (
     <Link
       href={item.href}
+      onClick={onNavigate}
+      aria-current={isActive ? "page" : undefined}
       className={cn(
         "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150",
         isActive
@@ -89,18 +89,24 @@ export function DashboardSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { logout } = useAuth();
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  // On phones the sidebar is a Sheet; close it once the user picks a page.
+  const closeMobileSheet = React.useCallback(() => {
+    if (isMobile) setOpenMobile(false);
+  }, [isMobile, setOpenMobile]);
 
   return (
     <Sidebar className="border-r border-border bg-card">
       <SidebarHeader className="p-4">
         {/* Logo */}
         <div className="flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <LayoutDashboard className="size-5" strokeWidth={1.5} />
           </div>
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">
-              Organization Name
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-semibold text-foreground">
+              MKA Oyo Ilaqa
             </h2>
             <p className="text-[11px] text-muted-foreground">
               Attendance System
@@ -108,14 +114,18 @@ export function DashboardSidebar() {
           </div>
         </div>
 
-        {/* Search */}
-        <div className="relative mt-4">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search..."
-            className="h-9 bg-muted pl-9 text-sm"
-          />
-        </div>
+        {/* Search (not wired up yet). Left out of the mobile sheet: the sheet
+            auto-focuses its first field, which would pop the on-screen keyboard
+            every time the menu opens. */}
+        {!isMobile && (
+          <div className="relative mt-4">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search..."
+              className="h-9 bg-muted pl-9"
+            />
+          </div>
+        )}
       </SidebarHeader>
 
       <SidebarContent className="px-3 py-2">
@@ -128,7 +138,11 @@ export function DashboardSidebar() {
               <div className="space-y-1">
                 {group.items.map((item) => (
                   <SidebarMenuItem key={item.href}>
-                    <NavItem item={item} isActive={pathname === item.href} />
+                    <NavItem
+                      item={item}
+                      isActive={isActivePath(pathname, item.href)}
+                      onNavigate={closeMobileSheet}
+                    />
                   </SidebarMenuItem>
                 ))}
               </div>
@@ -138,30 +152,17 @@ export function DashboardSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="border-t border-border p-3">
-        <div className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Others
-        </div>
-        <div className="space-y-1">
-          {footerItems.map((item) => (
-            <NavItem
-              key={item.href}
-              item={item}
-              isActive={pathname === item.href}
-            />
-          ))}
-        </div>
-        <div className="mt-4 border-t border-border pt-3">
-          <button
-            onClick={() => {
-              logout();
-              router.replace("/");
-            }}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
-          >
-            <LogOut className="size-[18px]" strokeWidth={1.5} />
-            <span>Logout</span>
-          </button>
-        </div>
+        <button
+          onClick={() => {
+            closeMobileSheet();
+            logout();
+            router.replace("/");
+          }}
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+        >
+          <LogOut className="size-[18px]" strokeWidth={1.5} />
+          <span>Logout</span>
+        </button>
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

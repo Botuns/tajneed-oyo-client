@@ -259,12 +259,12 @@ export function EditMeetingForm({ meeting }: EditMeetingFormProps) {
 
                 {/* Date & Time */}
                 <FormSection title="Date & Time" description="Schedule details" icon={<Clock className="size-4" />}>
-                    <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         <FormField
                             control={form.control}
                             name="date"
                             render={({ field }) => (
-                                <FormItem className="flex flex-col">
+                                <FormItem className="flex flex-col sm:col-span-2 lg:col-span-1">
                                     <FormLabel>Date</FormLabel>
                                     <Popover>
                                         <PopoverTrigger asChild>

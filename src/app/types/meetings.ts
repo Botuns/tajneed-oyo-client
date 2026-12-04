@@ -56,6 +56,20 @@ export interface IMeeting {
   updatedAt: string;
   checkedInOfficers?: CheckedInOfficer[];
   totalCheckedIn?: number;
+  // Name details for every expected attendee, including retired officers
+  // (returned by GET /meetings/:id).
+  expectedOfficers?: ExpectedOfficer[];
+}
+
+export interface ExpectedOfficer {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  position: string;
+  dila: string;
+  uniqueCode?: string;
+  isRetired: boolean;
 }
 
 export interface MeetingFilters {

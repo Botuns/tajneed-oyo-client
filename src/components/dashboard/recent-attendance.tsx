@@ -32,7 +32,7 @@ export function RecentAttendance({
             <div className="flex items-center justify-between border-b border-border p-5">
                 <h3 className="section-header">Team Members</h3>
                 <Link
-                    href="/dashboard/officers"
+                    href="/dashboard/departments"
                     className="text-xs font-medium text-primary hover:underline"
                 >
                     View All
@@ -70,17 +70,17 @@ function AttendanceItem({ record }: { record: IAttendance }) {
     const role = "Officer";
 
     return (
-        <div className="flex items-center justify-between p-4 transition-colors duration-150 hover:bg-muted/50">
-            <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary">
+        <div className="flex items-center justify-between gap-3 p-4 transition-colors duration-150 hover:bg-muted/50">
+            <div className="flex min-w-0 items-center gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary">
                     {initials}
                 </div>
-                <div>
-                    <p className="text-sm font-medium text-foreground">{officerName}</p>
+                <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground">{officerName}</p>
                     <p className="text-xs text-muted-foreground">{role}</p>
                 </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
                     <Clock className="size-3" />
                     {format(checkInTime, "h:mm a")}

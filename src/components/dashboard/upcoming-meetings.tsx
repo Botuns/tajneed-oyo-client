@@ -28,7 +28,8 @@ export function UpcomingMeetings({
     }
 
     return (
-        <div className="rounded-xl border border-border bg-card">
+        // min-w-0: truncated (nowrap) titles must not widen the parent grid column
+        <div className="min-w-0 rounded-xl border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border p-5">
                 <h3 className="section-header">Upcoming Meetings</h3>
                 <Link

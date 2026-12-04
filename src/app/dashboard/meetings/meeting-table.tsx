@@ -179,7 +179,7 @@ export function MeetingTable() {
         {meetings.map((meeting: IMeeting) => (
           <div
             key={meeting.id}
-            className="flex items-start gap-4 p-4 transition-colors duration-150 hover:bg-muted/50"
+            className="flex items-start gap-3 p-4 transition-colors duration-150 hover:bg-muted/50 sm:gap-4"
           >
             {/* Date Badge */}
             <div className="flex size-12 shrink-0 flex-col items-center justify-center rounded-lg bg-muted">
@@ -198,6 +198,21 @@ export function MeetingTable() {
                   <h4 className="truncate text-sm font-medium text-foreground">
                     {meeting.title}
                   </h4>
+                  {/* On phones, time + status move under the title so the
+                      title is not squeezed to nothing. */}
+                  <div className="mt-1 flex flex-wrap items-center gap-2 sm:hidden">
+                    <span className="text-xs font-medium text-foreground">
+                      {formatMeetingTime(meeting)}
+                    </span>
+                    <span
+                      className={cn(
+                        "rounded px-2 py-0.5 text-[10px] font-medium capitalize",
+                        STATUS_STYLES[getEffectiveStatus(meeting)]
+                      )}
+                    >
+                      {getEffectiveStatus(meeting)}
+                    </span>
+                  </div>
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <MapPin className="size-3" />
@@ -213,14 +228,14 @@ export function MeetingTable() {
 
                 {/* Time & Status */}
                 <div className="flex shrink-0 items-center gap-3">
-                  <div className="text-right">
+                  <div className="hidden text-right sm:block">
                     <p className="text-xs font-medium text-foreground">
                       {formatMeetingTime(meeting)}
                     </p>
                   </div>
                   <span
                     className={cn(
-                      "rounded px-2 py-0.5 text-[10px] font-medium capitalize",
+                      "hidden rounded px-2 py-0.5 text-[10px] font-medium capitalize sm:inline",
                       STATUS_STYLES[getEffectiveStatus(meeting)]
                     )}
                   >
@@ -228,7 +243,7 @@ export function MeetingTable() {
                   </span>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" className="size-8 p-0">
+                      <Button variant="ghost" className="-mr-2 size-10 p-0 sm:mr-0 sm:size-8">
                         <span className="sr-only">Open menu</span>
                         <MoreHorizontal className="size-4" />
                       </Button>

@@ -145,12 +145,14 @@ export function OfficerTable() {
             <TableHeader>
               <TableRow>
                 <TableHead>Officer</TableHead>
-                <TableHead>Position</TableHead>
-                <TableHead>Dila</TableHead>
-                <TableHead>Contact</TableHead>
-                <TableHead>Unique Code</TableHead>
-                <TableHead>Offices</TableHead>
-                <TableHead className="w-[80px]">Actions</TableHead>
+                {/* Secondary columns appear as width allows; below that their
+                    key values are shown under the officer's name. */}
+                <TableHead className="hidden md:table-cell">Position</TableHead>
+                <TableHead className="hidden lg:table-cell">Dila</TableHead>
+                <TableHead className="hidden xl:table-cell">Contact</TableHead>
+                <TableHead className="hidden lg:table-cell">Unique Code</TableHead>
+                <TableHead className="hidden xl:table-cell">Offices</TableHead>
+                <TableHead className="w-[60px] text-right sm:w-[80px] sm:text-left">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -167,10 +169,10 @@ export function OfficerTable() {
                   <TableRow key={officer._id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <div className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary">
                           {getOfficerInitials(officer)}
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <p className="font-medium">
                             {getOfficerFullName(officer)}
                           </p>
@@ -179,10 +181,22 @@ export function OfficerTable() {
                               <Shield className="size-3" /> Admin
                             </span>
                           )}
+                          {officer.position && (
+                            <p className="text-xs text-muted-foreground md:hidden">
+                              {officer.position}
+                            </p>
+                          )}
+                          {(officer.dila || officer.uniqueCode) && (
+                            <p className="text-xs text-muted-foreground lg:hidden">
+                              {[officer.dila, officer.uniqueCode]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden md:table-cell">
                       <div className="space-y-0.5">
                         <p className="text-sm font-medium">
                           {officer.position || "—"}
@@ -199,10 +213,10 @@ export function OfficerTable() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden lg:table-cell">
                       <span className="text-sm">{officer.dila || "—"}</span>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden xl:table-cell">
                       <div className="space-y-0.5 text-sm">
                         <div className="flex items-center gap-1.5 text-muted-foreground">
                           <Mail className="size-3" />
@@ -216,12 +230,12 @@ export function OfficerTable() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden lg:table-cell">
                       <code className="rounded bg-muted px-1.5 py-0.5 text-xs font-mono">
                         {officer.uniqueCode || "—"}
                       </code>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden xl:table-cell">
                       <div className="flex flex-wrap gap-1">
                         {officer.offices?.slice(0, 2).map((officeId) => (
                           <span
@@ -243,10 +257,11 @@ export function OfficerTable() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-right sm:text-left">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
+                          <Button variant="ghost" size="icon" className="size-10 sm:size-9">
+                            <span className="sr-only">Open actions</span>
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>

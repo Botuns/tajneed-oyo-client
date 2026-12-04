@@ -149,7 +149,7 @@ export function CreateOfficeForm() {
           )}
         />
         <div>
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <FormLabel className="text-base">Responsibilities</FormLabel>
             <Button
               type="button"
@@ -176,7 +176,7 @@ export function CreateOfficeForm() {
                         variant="outline"
                         size="icon"
                         onClick={() => remove(index)}
-                        className={cn(index === 0 && "hidden")}
+                        className={cn("shrink-0", index === 0 && "hidden")}
                       >
                         ✕
                       </Button>

@@ -59,12 +59,12 @@ function InfoCard({
         className,
       )}
     >
-      <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
         <Icon className="size-5 text-muted-foreground" />
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-muted-foreground">{label}</p>
-        <div className="text-sm font-medium text-foreground">{value}</div>
+        <div className="break-words text-sm font-medium text-foreground">{value}</div>
       </div>
     </div>
   );
@@ -104,7 +104,7 @@ export default function OfficerDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 p-6">
+      <div className="space-y-6">
         <div className="flex items-center gap-4">
           <div className="size-9 animate-pulse rounded bg-muted" />
           <div className="h-8 w-64 animate-pulse rounded bg-muted" />
@@ -134,22 +134,22 @@ export default function OfficerDetailPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/dashboard/departments">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
+          <Button variant="ghost" size="icon" asChild className="shrink-0">
+            <Link href="/dashboard/departments" aria-label="Back to officers">
               <ArrowLeft className="size-4" />
             </Link>
           </Button>
-          <div className="flex items-center gap-4">
-            <div className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-lg font-semibold text-primary">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-lg font-semibold text-primary sm:size-14">
               {getOfficerInitials(officer)}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-semibold tracking-tight">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="break-words text-2xl font-semibold tracking-tight">
                   {getOfficerFullName(officer)}
                 </h1>
                 {officer.isAdmin && (
@@ -168,7 +168,7 @@ export default function OfficerDetailPage() {
                   </span>
                 )}
               </div>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 break-words text-sm text-muted-foreground">
                 {officer.position || officer.userType || "OFFICER"} •{" "}
                 {officer.dila ? `${officer.dila} • ` : ""}
                 {officer.email}
@@ -177,8 +177,8 @@ export default function OfficerDetailPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button variant="outline" asChild>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button variant="outline" asChild className="flex-1 sm:flex-none">
             <Link href={`/dashboard/departments/${officerId}/edit`}>
               <Edit className="mr-2 size-4" />
               Edit
@@ -186,7 +186,7 @@ export default function OfficerDetailPage() {
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="outline" className="text-destructive">
+              <Button variant="outline" className="flex-1 text-destructive sm:flex-none">
                 <Trash2 className="mr-2 size-4" />
                 Delete
               </Button>
@@ -214,7 +214,7 @@ export default function OfficerDetailPage() {
       </div>
 
       {/* Info Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <InfoCard
           icon={Briefcase}
           label="Position"
@@ -298,8 +298,8 @@ export default function OfficerDetailPage() {
 
       {/* Offices */}
       <div className="rounded-xl border border-border bg-card">
-        <div className="flex items-center gap-3 border-b border-border p-5">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-muted">
+        <div className="flex items-center gap-3 border-b border-border p-4 sm:p-5">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
             <Building2 className="size-4 text-muted-foreground" />
           </div>
           <div>
@@ -309,7 +309,7 @@ export default function OfficerDetailPage() {
             </p>
           </div>
         </div>
-        <div className="p-5">
+        <div className="p-4 sm:p-5">
           {officer.offices && officer.offices.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {officer.offices.map((officeId) => (

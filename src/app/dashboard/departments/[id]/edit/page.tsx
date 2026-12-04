@@ -25,7 +25,7 @@ export default function EditOfficerPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 p-6">
+      <div className="space-y-6">
         <div className="flex items-center gap-4">
           <div className="size-9 animate-pulse rounded bg-muted" />
           <div className="h-8 w-48 animate-pulse rounded bg-muted" />
@@ -59,9 +59,9 @@ export default function EditOfficerPage() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
+        <Button variant="ghost" size="icon" asChild className="shrink-0">
           <Link href={`/dashboard/departments/${officerId}`}>
             <ArrowLeft className="size-4" />
           </Link>

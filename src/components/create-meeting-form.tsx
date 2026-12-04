@@ -312,12 +312,13 @@ export function CreateMeetingForm() {
           description="When will this meeting take place"
           icon={<Clock className="size-4" />}
         >
-          <div className="grid gap-4 sm:grid-cols-3">
+          {/* Date gets its own row until there is room for all three fields */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <FormField
               control={form.control}
               name="date"
               render={({ field }) => (
-                <FormItem className="flex flex-col">
+                <FormItem className="flex flex-col sm:col-span-2 lg:col-span-1">
                   <FormLabel>Date</FormLabel>
                   <Popover>
                     <PopoverTrigger asChild>

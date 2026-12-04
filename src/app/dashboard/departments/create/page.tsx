@@ -7,9 +7,9 @@ import { CreateOfficerForm } from "./create-form";
 
 export default function CreateOfficerPage() {
     return (
-        <div className="space-y-6 p-6">
+        <div className="space-y-6">
             <div className="flex items-center gap-4">
-                <Button variant="ghost" size="icon" asChild>
+                <Button variant="ghost" size="icon" asChild className="shrink-0">
                     <Link href="/dashboard/departments">
                         <ArrowLeft className="size-4" />
                     </Link>

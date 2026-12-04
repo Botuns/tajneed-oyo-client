@@ -118,8 +118,8 @@ export function OfficeTable() {
   return (
     <>
       <div className="space-y-4">
-        <div className="flex items-center gap-4">
-          <div className="relative flex-1">
+        <div className="flex items-center gap-2 sm:gap-4">
+          <div className="relative min-w-0 flex-1">
             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search offices..."
@@ -127,7 +127,7 @@ export function OfficeTable() {
               onChange={(e) => handleSearch(e.target.value)}
             />
           </div>
-          <Button variant="outline" size="icon">
+          <Button variant="outline" size="icon" className="shrink-0">
             <SlidersHorizontal className="h-4 w-4" />
           </Button>
         </div>
@@ -136,42 +136,52 @@ export function OfficeTable() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[200px]">
+                <TableHead className="sm:w-[200px]">
                   <Button
                     variant="ghost"
-                    className="flex items-center gap-1"
+                    className="-ml-2 flex items-center gap-1 px-2 sm:ml-0 sm:px-4"
                     onClick={() => handleSort("name")}
                   >
                     Name
                     <ChevronDown className="h-4 w-4" />
                   </Button>
                 </TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Description</TableHead>
+                <TableHead className="hidden lg:table-cell">Email</TableHead>
+                <TableHead className="hidden xl:table-cell">Description</TableHead>
                 <TableHead className="w-[50px]">
                   <Button
                     variant="ghost"
-                    className="flex items-center gap-1"
+                    className="flex items-center gap-1 px-2 sm:px-4"
                     onClick={() => handleSort("totalOfficers")}
                   >
                     Officers
                     <ChevronDown className="h-4 w-4" />
                   </Button>
                 </TableHead>
-                <TableHead>Responsibilities</TableHead>
-                <TableHead className="w-[100px]">Actions</TableHead>
+                <TableHead className="hidden xl:table-cell">Responsibilities</TableHead>
+                <TableHead className="w-[60px] text-right sm:w-[100px] sm:text-left">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {offices.map((office) => (
                 <TableRow key={office._id}>
-                  <TableCell className="font-medium">{office.name}</TableCell>
-                  <TableCell>{office.email}</TableCell>
-                  <TableCell className="max-w-[300px] truncate">
+                  {/* overflow-wrap:anywhere lowers the column's min width so long
+                      names wrap instead of pushing Actions off-screen on phones */}
+                  <TableCell className="font-medium [overflow-wrap:anywhere]">
+                    {office.name}
+                    {/* Email column is hidden below lg; show it under the name instead */}
+                    {office.email && (
+                      <span className="block break-all text-xs font-normal text-muted-foreground lg:hidden">
+                        {office.email}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="hidden lg:table-cell">{office.email}</TableCell>
+                  <TableCell className="hidden max-w-[300px] truncate xl:table-cell">
                     {office.description}
                   </TableCell>
                   <TableCell>{office.totalOfficers}</TableCell>
-                  <TableCell>
+                  <TableCell className="hidden xl:table-cell">
                     <div className="flex flex-wrap gap-1">
                       {office.responsibilities.slice(0, 2).map((resp, i) => (
                         <span
@@ -188,10 +198,11 @@ export function OfficeTable() {
                       )}
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-right sm:text-left">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
+                        <Button variant="ghost" size="icon" className="size-10 sm:size-9">
+                          <span className="sr-only">Open actions</span>
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -222,7 +233,7 @@ export function OfficeTable() {
           </Table>
         </div>
 
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground">
             {isFetching ? (
               <Skeleton className="h-4 w-[200px]" />

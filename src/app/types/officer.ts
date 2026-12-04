@@ -25,6 +25,7 @@ export interface IOfficer {
   offices: string[];
   userType: UserType;
   isAdmin: boolean;
+  isMulk?: boolean;
   tenureStart: string;
   tenureEnd?: string;
   isDeleted: boolean;

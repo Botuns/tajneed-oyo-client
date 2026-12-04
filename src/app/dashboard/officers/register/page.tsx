@@ -91,9 +91,9 @@ export default function OfficerRegistrationForm() {
   const prevStep = () => setCurrentStep((prev) => Math.max(prev - 1, 0));
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg  p-8 w-full max-w-4xl">
-        <h1 className="text-3xl font-bold text-center mb-8">
+    <div className="min-h-screen flex items-center justify-center sm:p-4">
+      <div className="bg-white rounded-lg p-4 sm:p-8 w-full max-w-4xl">
+        <h1 className="text-2xl sm:text-3xl font-bold text-center mb-8">
           Officer Registration
         </h1>
         <div className="mb-8">
@@ -109,7 +109,9 @@ export default function OfficerRegistrationForm() {
                 >
                   {index + 1}
                 </div>
-                <span className="mt-2 text-sm">{step}</span>
+                <span className="mt-2 hidden text-center text-sm sm:block">
+                  {step}
+                </span>
               </div>
             ))}
           </div>

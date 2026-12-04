@@ -24,11 +24,11 @@ export function AttendanceChart({ data = DEFAULT_DATA }: AttendanceChartProps) {
     const average = Math.round(data.reduce((a, b) => a + b.rate, 0) / data.length);
 
     return (
-        <div className="rounded-xl border border-border bg-card p-5">
+        <div className="min-w-0 rounded-xl border border-border bg-card p-5">
             <div className="mb-5 flex items-center justify-between">
                 <h3 className="section-header">Performance Overview</h3>
                 <Link
-                    href="/dashboard/reports"
+                    href="/dashboard/meetings"
                     className="text-xs font-medium text-primary hover:underline"
                 >
                     View All
@@ -48,7 +48,7 @@ export function AttendanceChart({ data = DEFAULT_DATA }: AttendanceChartProps) {
                 </div>
 
                 {/* Bars */}
-                <div className="ml-6 flex h-full items-end gap-4">
+                <div className="ml-6 flex h-full items-end gap-2 sm:gap-4">
                     {data.map((item, index) => (
                         <div key={index} className="flex flex-1 flex-col items-center gap-2">
                             <div
@@ -69,7 +69,7 @@ export function AttendanceChart({ data = DEFAULT_DATA }: AttendanceChartProps) {
             </div>
 
             {/* X-axis labels */}
-            <div className="ml-6 mt-2 flex gap-4">
+            <div className="ml-6 mt-2 flex gap-2 sm:gap-4">
                 {data.map((item, index) => (
                     <div key={index} className="flex-1 text-center text-[10px] text-muted-foreground">
                         {item.month}

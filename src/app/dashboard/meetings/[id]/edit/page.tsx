@@ -54,14 +54,14 @@ export default function EditMeetingPage() {
         <div className="space-y-6">
             {/* Header */}
             <div className="flex items-center gap-4">
-                <Button variant="ghost" size="icon" asChild>
+                <Button variant="ghost" size="icon" asChild className="shrink-0">
                     <Link href={`/dashboard/meetings/${meetingId}`}>
                         <ArrowLeft className="size-4" />
                     </Link>
                 </Button>
-                <div>
+                <div className="min-w-0">
                     <h1 className="text-2xl font-semibold tracking-tight">Edit Meeting</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className="mt-1 break-words text-sm text-muted-foreground">
                         Update meeting details for &ldquo;{meeting.title}&rdquo;
                     </p>
                 </div>

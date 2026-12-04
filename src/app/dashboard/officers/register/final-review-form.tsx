@@ -14,7 +14,7 @@ export function FinalReviewForm() {
   return (
     <div className="space-y-6">
       <h2 className="text-xl font-semibold">Review Information</h2>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 break-words sm:grid-cols-2">
         <div>
           <h3 className="font-semibold">Personal Information</h3>
           <p>Name: {formData.name}</p>

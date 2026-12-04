@@ -106,7 +106,7 @@ export default function LoginPage() {
 
             <Button
               type="submit"
-              className="w-full"
+              className="h-11 w-full"
               disabled={isLoading || !code.trim()}
             >
               {isLoading ? (

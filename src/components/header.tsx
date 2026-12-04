@@ -2,12 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Bell, Calendar, ChevronDown, ChevronRight, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { useAuth } from "@/hooks/use-auth";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,13 +18,25 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+// Route segments whose URL name differs from what the sidebar calls them.
+const SEGMENT_LABELS: Record<string, string> = {
+  departments: "Officers",
+};
+
+// Record ids (Mongo ObjectIds) are long and meaningless to operators.
+const ID_SEGMENT = /^[a-f\d]{24}$/i;
+
 function useBreadcrumbs() {
   const pathname = usePathname();
 
   const segments = pathname.split("/").filter(Boolean);
   const breadcrumbs = segments.map((segment, index) => {
     const href = "/" + segments.slice(0, index + 1).join("/");
-    const label = segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, " ");
+    const label =
+      SEGMENT_LABELS[segment] ??
+      (ID_SEGMENT.test(segment)
+        ? "Details"
+        : segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, " "));
     return { label, href };
   });
 
@@ -41,30 +54,34 @@ function formatDate(date: Date): string {
 export function DashboardHeader() {
   const breadcrumbs = useBreadcrumbs();
   const today = formatDate(new Date());
+  const router = useRouter();
+  const { logout } = useAuth();
 
   return (
-    <header className="sticky top-0 z-50 flex h-14 items-center justify-between border-b border-border bg-card px-4 sm:px-6">
+    <header className="sticky top-0 z-50 flex h-14 items-center justify-between gap-2 border-b border-border bg-card px-4 sm:px-6">
       {/* Left Section: Sidebar trigger + Breadcrumbs */}
-      <div className="flex items-center gap-4">
-        <SidebarTrigger className="lg:hidden" />
+      <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+        {/* Always visible: opens the mobile sheet below md, collapses/expands
+            the desktop sidebar from md up. */}
+        <SidebarTrigger className="-ml-1 size-10 shrink-0 md:size-8" />
 
         {/* Breadcrumbs */}
-        <nav className="hidden items-center gap-1 text-sm sm:flex">
+        <nav className="hidden min-w-0 items-center gap-1 text-sm sm:flex">
           <Link
             href="/dashboard"
-            className="text-muted-foreground transition-colors hover:text-foreground"
+            className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
           >
             Home
           </Link>
           {breadcrumbs.slice(1).map((crumb, index) => (
             <React.Fragment key={crumb.href}>
-              <ChevronRight className="size-3.5 text-muted-foreground" />
+              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
               {index === breadcrumbs.length - 2 ? (
-                <span className="font-medium text-foreground">{crumb.label}</span>
+                <span className="truncate font-medium text-foreground">{crumb.label}</span>
               ) : (
                 <Link
                   href={crumb.href}
-                  className="text-muted-foreground transition-colors hover:text-foreground"
+                  className="truncate text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {crumb.label}
                 </Link>
@@ -87,9 +104,9 @@ export function DashboardHeader() {
       </div>
 
       {/* Right Section: Date, Notifications, User */}
-      <div className="flex items-center gap-3">
-        {/* Date Display */}
-        <div className="hidden items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-sm text-muted-foreground md:flex">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        {/* Date Display (only where the header has room next to the sidebar) */}
+        <div className="hidden items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-sm text-muted-foreground xl:flex">
           <Calendar className="size-4" />
           <span>{today}</span>
         </div>
@@ -112,7 +129,7 @@ export function DashboardHeader() {
               <div className="flex size-8 items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary">
                 AU
               </div>
-              <div className="hidden text-left md:block">
+              <div className="hidden text-left lg:block">
                 <p className="text-sm font-medium text-foreground">Admin User</p>
                 <p className="text-[11px] text-muted-foreground">Branch Manager</p>
               </div>
@@ -125,7 +142,13 @@ export function DashboardHeader() {
             <DropdownMenuItem>Profile</DropdownMenuItem>
             <DropdownMenuItem>Settings</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive">
+            <DropdownMenuItem
+              className="text-destructive"
+              onSelect={() => {
+                logout();
+                router.replace("/");
+              }}
+            >
               Log out
             </DropdownMenuItem>
           </DropdownMenuContent>

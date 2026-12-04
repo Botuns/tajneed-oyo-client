@@ -73,7 +73,7 @@ export function DualStatCard({
     return (
         <div
             className={cn(
-                "flex items-center gap-4 rounded-xl border bg-card p-5 transition-colors duration-150",
+                "flex min-w-0 items-center gap-4 rounded-xl border bg-card p-5 transition-colors duration-150",
                 highlighted
                     ? "border-primary bg-[hsl(var(--primary)/0.08)]"
                     : "border-border"
@@ -89,20 +89,20 @@ export function DualStatCard({
             >
                 <Icon className="size-5" strokeWidth={1.5} />
             </div>
-            <div className="flex flex-1 items-center gap-6">
+            <div className="flex min-w-0 flex-1 items-center gap-4">
                 <div className="min-w-0">
                     <p className="stat-number text-foreground">{leftStat.value}</p>
-                    <p className="text-xs text-muted-foreground">{leftStat.label}</p>
+                    <p className="truncate text-xs text-muted-foreground">{leftStat.label}</p>
                     {leftStat.sublabel && (
-                        <p className="text-[10px] text-muted-foreground/70">{leftStat.sublabel}</p>
+                        <p className="truncate text-[10px] text-muted-foreground/70">{leftStat.sublabel}</p>
                     )}
                 </div>
-                <div className="h-8 w-px bg-border" />
+                <div className="h-8 w-px shrink-0 bg-border" />
                 <div className="min-w-0">
                     <p className="stat-number text-foreground">{rightStat.value}</p>
-                    <p className="text-xs text-muted-foreground">{rightStat.label}</p>
+                    <p className="truncate text-xs text-muted-foreground">{rightStat.label}</p>
                     {rightStat.sublabel && (
-                        <p className="text-[10px] text-muted-foreground/70">{rightStat.sublabel}</p>
+                        <p className="truncate text-[10px] text-muted-foreground/70">{rightStat.sublabel}</p>
                     )}
                 </div>
             </div>

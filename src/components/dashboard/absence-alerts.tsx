@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, ChevronRight } from "lucide-react";
+import { format } from "date-fns";
+import { AlertTriangle } from "lucide-react";
 import { ThreeMonthAbsence } from "@/app/types/attendance";
 
 interface AbsenceAlertsProps {
@@ -9,7 +10,16 @@ interface AbsenceAlertsProps {
     isLoading?: boolean;
 }
 
+const VISIBLE = 5;
+
+/**
+ * Officers who missed their last 3 consecutive meetings. The API only counts
+ * meetings held since the current imarah began, so this stays empty until a
+ * new Amila has had at least three meetings.
+ */
 export function AbsenceAlerts({ absences, isLoading }: AbsenceAlertsProps) {
+    const [expanded, setExpanded] = React.useState(false);
+
     if (isLoading) {
         return <AbsenceAlertsSkeleton />;
     }
@@ -18,52 +28,74 @@ export function AbsenceAlerts({ absences, isLoading }: AbsenceAlertsProps) {
         return null;
     }
 
+    const shown = expanded ? absences : absences.slice(0, VISIBLE);
+
     return (
         <div className="rounded-lg border border-amber-200 bg-amber-50">
             <div className="flex items-center gap-3 border-b border-amber-200 p-4">
-                <div className="flex size-8 items-center justify-center rounded-lg bg-amber-100">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-100">
                     <AlertTriangle className="size-4 text-amber-600" />
                 </div>
-                <div>
+                <div className="min-w-0">
                     <h3 className="text-sm font-semibold text-amber-900">
-                        Attention Required
+                        Attention required
                     </h3>
                     <p className="text-xs text-amber-700">
-                        {absences.length} officer{absences.length > 1 ? "s" : ""} with 3+
-                        consecutive month absences
+                        {absences.length} officer{absences.length > 1 ? "s" : ""} missed
+                        their last 3 or more meetings in a row
                     </p>
                 </div>
             </div>
-            <div className="divide-y divide-amber-200">
-                {absences.slice(0, 5).map((absence) => (
-                    <div
-                        key={absence.officer._id}
-                        className="flex items-center justify-between p-4 transition-colors hover:bg-amber-100/50"
-                    >
-                        <div className="flex items-center gap-3">
-                            <div className="flex size-10 items-center justify-center rounded-full bg-amber-100 text-sm font-medium text-amber-700">
-                                {absence.officer.firstName.charAt(0)}
-                                {absence.officer.lastName.charAt(0)}
+            <ul className="divide-y divide-amber-200">
+                {shown.map((absence) => {
+                    const { officer } = absence;
+                    const last = absence.lastAttendance?.meetingDate;
+                    return (
+                        <li
+                            key={officer._id}
+                            className="flex items-start gap-3 p-4"
+                        >
+                            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-sm font-medium text-amber-700">
+                                {officer.firstName.charAt(0)}
+                                {officer.lastName.charAt(0)}
                             </div>
-                            <div>
-                                <p className="text-sm font-medium text-amber-900">
-                                    {absence.officer.firstName} {absence.officer.lastName}
-                                </p>
+                            <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                                    <p className="text-sm font-medium text-amber-900">
+                                        {officer.firstName} {officer.lastName}
+                                    </p>
+                                    <span className="text-xs font-semibold text-amber-800">
+                                        {absence.consecutiveAbsences} missed
+                                    </span>
+                                </div>
+                                {officer.position && (
+                                    <p className="truncate text-xs text-amber-800">
+                                        {officer.position}
+                                        {officer.uniqueCode ? ` · ${officer.uniqueCode}` : ""}
+                                    </p>
+                                )}
                                 <p className="text-xs text-amber-700">
-                                    Absent: {absence.months?.join(", ") || `${absence.consecutiveAbsences} months`}
+                                    Missed: {absence.months?.join(", ")}
+                                </p>
+                                <p className="text-xs text-amber-700/80">
+                                    Last attended:{" "}
+                                    {last ? format(new Date(last), "d MMM yyyy") : "no record"}
                                 </p>
                             </div>
-                        </div>
-                        <ChevronRight className="size-4 text-amber-400" />
-                    </div>
-                ))}
-            </div>
-            {absences.length > 5 && (
-                <div className="border-t border-amber-200 p-3 text-center">
-                    <span className="text-xs font-medium text-amber-700">
-                        +{absences.length - 5} more officers
-                    </span>
-                </div>
+                        </li>
+                    );
+                })}
+            </ul>
+            {absences.length > VISIBLE && (
+                <button
+                    type="button"
+                    onClick={() => setExpanded((v) => !v)}
+                    className="w-full border-t border-amber-200 p-3 text-center text-xs font-medium text-amber-800 hover:bg-amber-100/50"
+                >
+                    {expanded
+                        ? "Show fewer"
+                        : `Show all ${absences.length} officers`}
+                </button>
             )}
         </div>
     );

@@ -2,8 +2,9 @@ import {
   AttendanceStats,
   IAttendance,
   ICheckInGuestDto,
+  ICheckInMulkWalkInDto,
   MeetingAttendanceBreakdown,
-  MeetingStatsBreakdown,
+  MeetingStatsBreakdownResponse,
   ThreeMonthAbsence,
 } from "../types/attendance";
 import apiClient from "./api-client";
@@ -67,6 +68,16 @@ export const attendanceService = {
     return response.data.data;
   },
 
+  // Mulk member with no code yet: registers them on first visit (matched by
+  // phone afterwards) and returns their new code in `officer.uniqueCode`.
+  checkInMulkWalkIn: async (dto: ICheckInMulkWalkInDto): Promise<IAttendance> => {
+    const response = await apiClient.post<ApiResponse<IAttendance>>(
+      "/attendance/checkin/mulk/walk-in",
+      dto
+    );
+    return response.data.data;
+  },
+
   // Walk-in guest check-in. Creates the guest record inline.
   checkInGuest: async (dto: ICheckInGuestDto): Promise<IAttendance> => {
     const response = await apiClient.post<ApiResponse<IAttendance>>(
@@ -87,8 +98,8 @@ export const attendanceService = {
 
   getMeetingStatsBreakdown: async (
     meetingId: string
-  ): Promise<MeetingStatsBreakdown> => {
-    const response = await apiClient.get<ApiResponse<MeetingStatsBreakdown>>(
+  ): Promise<MeetingStatsBreakdownResponse> => {
+    const response = await apiClient.get<ApiResponse<MeetingStatsBreakdownResponse>>(
       `/attendance/meeting/${meetingId}/stats/breakdown`
     );
     return response.data.data;

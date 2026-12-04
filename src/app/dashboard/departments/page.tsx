@@ -29,12 +29,12 @@ function StatCard({
   icon: React.ElementType;
 }) {
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+    <Card className="min-w-0">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
         <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <Icon className="size-4 text-muted-foreground" />
+        <Icon className="size-4 shrink-0 text-muted-foreground" />
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
         <div className="text-2xl font-bold">{value}</div>
         <p className="text-xs text-muted-foreground">{description}</p>
       </CardContent>
@@ -64,16 +64,17 @@ export default function OfficersDashboard() {
   }).length;
 
   return (
-    <div className="flex flex-col gap-6 p-6">
+    // No extra page padding: the dashboard layout's <main> already pads.
+    <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Officers</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Officers</h1>
           <p className="text-muted-foreground">
             Manage officers, their roles, and office assignments.
           </p>
         </div>
-        <Button asChild>
+        <Button asChild className="h-10 sm:h-9 sm:shrink-0">
           <Link href="/dashboard/departments/create">
             <Plus className="mr-2 size-4" />
             Add Officer
@@ -82,7 +83,7 @@ export default function OfficersDashboard() {
       </div>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-5">
         <StatCard
           title="Total Officers"
           value={officers.length}
@@ -117,13 +118,13 @@ export default function OfficersDashboard() {
 
       {/* Table */}
       <Card>
-        <CardHeader>
+        <CardHeader className="p-4 sm:p-6">
           <CardTitle>All Officers</CardTitle>
           <CardDescription>
             View and manage all registered officers.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
           <Suspense fallback={<div>Loading...</div>}>
             <OfficerTable />
           </Suspense>
