@@ -180,7 +180,7 @@ export function OfficeTable({ onCreateOffice }: { onCreateOffice?: () => void })
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="sm:w-[200px]">
+                <TableHead>
                   <Button
                     variant="ghost"
                     className="-ml-2 flex items-center gap-1 px-2 sm:ml-0 sm:px-4"
@@ -190,9 +190,8 @@ export function OfficeTable({ onCreateOffice }: { onCreateOffice?: () => void })
                     <ChevronDown className="h-4 w-4" />
                   </Button>
                 </TableHead>
-                <TableHead className="hidden lg:table-cell">Email</TableHead>
-                <TableHead className="hidden xl:table-cell">Description</TableHead>
-                <TableHead className="w-[50px]">
+                <TableHead className="hidden w-px whitespace-nowrap lg:table-cell">Email</TableHead>
+                <TableHead className="w-[90px]">
                   <Button
                     variant="ghost"
                     className="flex items-center gap-1 px-2 sm:px-4"
@@ -202,14 +201,13 @@ export function OfficeTable({ onCreateOffice }: { onCreateOffice?: () => void })
                     <ChevronDown className="h-4 w-4" />
                   </Button>
                 </TableHead>
-                <TableHead className="hidden xl:table-cell">Responsibilities</TableHead>
                 <TableHead className="w-[60px] text-right sm:w-[100px] sm:text-left">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {offices.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-32 text-center">
+                  <TableCell colSpan={4} className="h-32 text-center">
                     <p className="text-sm font-medium text-foreground">
                       No offices match &ldquo;{filters.search}&rdquo;
                     </p>
@@ -220,37 +218,31 @@ export function OfficeTable({ onCreateOffice }: { onCreateOffice?: () => void })
                 <TableRow key={office._id}>
                   {/* overflow-wrap:anywhere lowers the column's min width so long
                       names wrap instead of pushing Actions off-screen on phones */}
-                  <TableCell className="font-medium [overflow-wrap:anywhere]">
+                  {/* Description sits under the name (and email too below lg)
+                      so the table fits beside the sidebar at any width;
+                      responsibilities are on the office's detail page. */}
+                  <TableCell className="max-w-0 font-medium [overflow-wrap:anywhere]">
                     {office.name}
-                    {/* Email column is hidden below lg; show it under the name instead */}
+                    {office.description && (
+                      <span
+                        className="block truncate text-xs font-normal text-muted-foreground"
+                        title={office.description}
+                      >
+                        {office.description}
+                      </span>
+                    )}
                     {office.email && (
                       <span className="block break-all text-xs font-normal text-muted-foreground lg:hidden">
                         {office.email}
                       </span>
                     )}
                   </TableCell>
-                  <TableCell className="hidden lg:table-cell">{office.email}</TableCell>
-                  <TableCell className="hidden max-w-[300px] truncate xl:table-cell">
-                    {office.description}
+                  <TableCell className="hidden w-px whitespace-nowrap lg:table-cell">
+                    <span className="block max-w-[240px] truncate" title={office.email}>
+                      {office.email}
+                    </span>
                   </TableCell>
-                  <TableCell>{office.totalOfficers}</TableCell>
-                  <TableCell className="hidden xl:table-cell">
-                    <div className="flex flex-wrap gap-1">
-                      {office.responsibilities.slice(0, 2).map((resp, i) => (
-                        <span
-                          key={i}
-                          className="inline-flex w-fit items-center rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
-                        >
-                          {resp}
-                        </span>
-                      ))}
-                      {office.responsibilities.length > 2 && (
-                        <span className="inline-flex items-center rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                          +{office.responsibilities.length - 2}
-                        </span>
-                      )}
-                    </div>
-                  </TableCell>
+                  <TableCell className="tabular-nums">{office.totalOfficers}</TableCell>
                   <TableCell className="text-right sm:text-left">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>

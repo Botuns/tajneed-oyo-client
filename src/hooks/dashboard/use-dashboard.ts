@@ -19,15 +19,15 @@ export function isOngoing(status: string): boolean {
 
 const isCancelled = (m: IMeeting) => m.status.toLowerCase() === "cancelled";
 
-/** The meeting in progress, else the most recent one already held. */
-function pickFocusMeeting(meetings: IMeeting[]): IMeeting | undefined {
-  const usable = meetings.filter((m) => !isCancelled(m));
-  const ongoing = usable.find((m) => isOngoing(m.status));
-  if (ongoing) return ongoing;
-  const now = Date.now();
-  return usable
-    .filter((m) => new Date(m.date).getTime() <= now)
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+/**
+ * Today's meeting, if there is one. Old meetings can carry a stale
+ * "ongoing" status, so only a meeting on today's date counts as live.
+ */
+function pickTodaysMeeting(meetings: IMeeting[]): IMeeting | undefined {
+  const today = new Date().toDateString();
+  return meetings.find(
+    (m) => !isCancelled(m) && new Date(m.date).toDateString() === today
+  );
 }
 
 const isDilaQaid = (position?: string) =>
@@ -45,7 +45,7 @@ export function useDashboardStats() {
 
       const members = officers.filter((o) => !o.isMulk);
       const dilaQaidCount = members.filter((o) => isDilaQaid(o.position)).length;
-      const focus = pickFocusMeeting(allMeetings.data ?? []);
+      const focus = pickTodaysMeeting(allMeetings.data ?? []);
       const next = [...upcomingMeetings].sort(
         (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
       )[0];
@@ -72,7 +72,7 @@ export function useDashboardStats() {
         nextMeetingDate: next?.date ?? null,
         focusMeetingId: focus?.id ?? null,
         focusMeetingDate: focus?.date ?? null,
-        focusMeetingOngoing: focus ? isOngoing(focus.status) : false,
+        focusMeetingOngoing: !!focus,
         attendanceRate,
         presentCount,
         expectedCount,
@@ -80,6 +80,63 @@ export function useDashboardStats() {
     },
     staleTime: 30000,
     refetchInterval: 60000,
+  });
+}
+
+export interface AttendanceTrendPoint {
+  meetingId: string;
+  title: string;
+  date: string;
+  rate: number; // % of expected officers present
+  present: number;
+  expected: number;
+}
+
+/**
+ * Attendance rate of the last `limit` meetings that actually held (at least
+ * one check-in), oldest first. Fetches stats only for the most recent past
+ * meetings to keep requests low.
+ */
+export function useAttendanceTrend(limit = 6) {
+  return useQuery<AttendanceTrendPoint[]>({
+    queryKey: ["dashboard", "attendance-trend", limit],
+    queryFn: async () => {
+      const all = await meetingService.getAll({ page: 1, limit: 100 });
+      const now = Date.now();
+      const past = (all.data ?? [])
+        .filter(
+          (m) =>
+            !isCancelled(m) &&
+            new Date(m.endTime ?? m.date).getTime() <= now
+        )
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        .slice(0, limit);
+
+      const withStats = await Promise.all(
+        past.map((meeting) =>
+          attendanceService
+            .getStats(meeting.id)
+            .then((stats) => ({ meeting, stats }))
+            .catch(() => null)
+        )
+      );
+
+      return withStats
+        .filter(
+          (x): x is NonNullable<typeof x> =>
+            !!x && x.stats.present + x.stats.late > 0
+        )
+        .reverse()
+        .map(({ meeting, stats }) => ({
+          meetingId: meeting.id,
+          title: meeting.title,
+          date: meeting.date,
+          rate: stats.attendanceRate ?? 0,
+          present: stats.presentExpected ?? stats.present,
+          expected: stats.totalExpected ?? 0,
+        }));
+    },
+    staleTime: 5 * 60 * 1000,
   });
 }
 

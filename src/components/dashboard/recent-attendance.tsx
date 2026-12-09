@@ -30,7 +30,7 @@ export function RecentAttendance({
     return (
         <div className="rounded-xl border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border p-5">
-                <h3 className="section-header">Team Members</h3>
+                <h3 className="section-header">Recent check-ins</h3>
                 <Link
                     href="/dashboard/departments"
                     className="text-xs font-medium text-primary hover:underline"

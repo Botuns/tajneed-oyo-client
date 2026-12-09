@@ -14,6 +14,7 @@ import {
   useUpcomingMeetings,
   useAbsenceAlerts,
   useMeetingAttendance,
+  useAttendanceTrend,
 } from "@/hooks/dashboard/use-dashboard";
 import {
   StatCard,
@@ -33,17 +34,35 @@ export default function DashboardPage() {
   const { data: absences = [], isLoading: absencesLoading } =
     useAbsenceAlerts();
 
+  const { data: trend = [], isLoading: trendLoading } = useAttendanceTrend(6);
+
+  // Today's meeting while it runs; otherwise the last meeting with check-ins.
+  const lastHeld = trend.length ? trend[trend.length - 1] : null;
+  const live = !!stats?.focusMeetingId;
+  const attendance = live
+    ? {
+        meetingId: stats!.focusMeetingId,
+        rate: stats!.attendanceRate,
+        present: stats!.presentCount,
+        expected: stats!.expectedCount,
+        label: "Today",
+      }
+    : lastHeld
+      ? {
+          meetingId: lastHeld.meetingId,
+          rate: lastHeld.rate,
+          present: lastHeld.present,
+          expected: lastHeld.expected,
+          label: format(new Date(lastHeld.date), "MMM yyyy"),
+        }
+      : null;
+
   const { data: recentAttendance = [], isLoading: attendanceLoading } =
-    useMeetingAttendance(stats?.focusMeetingId ?? null);
+    useMeetingAttendance(attendance?.meetingId ?? null);
 
   const nextMeeting = stats?.nextMeetingDate
     ? new Date(stats.nextMeetingDate)
     : null;
-  const focusLabel = stats?.focusMeetingDate
-    ? stats.focusMeetingOngoing
-      ? "In progress"
-      : format(new Date(stats.focusMeetingDate), "MMM yyyy")
-    : "No meeting yet";
 
   return (
     <div className="space-y-6">
@@ -66,7 +85,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         {statsLoading ? (
           <>
             <StatCardSkeleton />
@@ -109,14 +128,14 @@ export default function DashboardPage() {
               icon={TrendingUp}
               leftStat={{
                 label: "Attendance",
-                value: `${stats?.attendanceRate ?? 0}%`,
-                sublabel: focusLabel,
+                value: attendance ? `${attendance.rate}%` : "—",
+                sublabel: attendance?.label ?? "No meeting yet",
               }}
               rightStat={{
                 label: "Present",
-                value: stats?.expectedCount
-                  ? `${stats.presentCount}/${stats.expectedCount}`
-                  : stats?.presentCount ?? 0,
+                value: attendance?.expected
+                  ? `${attendance.present}/${attendance.expected}`
+                  : attendance?.present ?? 0,
                 sublabel: "Officers",
               }}
             />
@@ -135,7 +154,11 @@ export default function DashboardPage() {
 
       {/* Two Column Layout */}
       <div className="grid gap-6 lg:grid-cols-2">
-        {statsLoading ? <AttendanceChartSkeleton /> : <AttendanceChart />}
+        {trendLoading ? (
+          <AttendanceChartSkeleton />
+        ) : (
+          <AttendanceChart data={trend} />
+        )}
         <UpcomingMeetings meetings={meetings} isLoading={meetingsLoading} />
       </div>
 

@@ -149,8 +149,8 @@ export interface DashboardStats {
   mulkCount: number;
   upcomingMeetingsCount: number;
   nextMeetingDate: string | null;
-  // Meeting the attendance figures refer to: the one in progress, else the
-  // most recent one held.
+  // Today's meeting, if any (null otherwise; the dashboard then shows the
+  // last meeting that had check-ins, from the attendance trend).
   focusMeetingId: string | null;
   focusMeetingDate: string | null;
   focusMeetingOngoing: boolean;

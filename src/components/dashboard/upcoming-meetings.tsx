@@ -94,7 +94,7 @@ function MeetingItem({ meeting }: { meeting: IMeeting }) {
                     </span>
                     <span className="flex items-center gap-1">
                         <Users className="size-3" />
-                        {meeting.attendees} expected
+                        {meeting.expectedAttendees?.length ?? 0} expected
                     </span>
                 </div>
             </div>
