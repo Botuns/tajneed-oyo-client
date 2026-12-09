@@ -43,7 +43,7 @@ export function OfficeSelectionForm() {
         ))}
       </div>
       {errors.offices && (
-        <p className="text-sm text-red-500">
+        <p className="text-sm text-destructive">
           {errors.offices.message as string}
         </p>
       )}

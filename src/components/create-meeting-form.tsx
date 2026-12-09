@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useId, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   CalendarIcon,
@@ -12,9 +12,9 @@ import {
   FileText,
   Building2,
 } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import * as z from "zod";
-import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -42,25 +42,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  ResponsiveSheet,
+  ResponsiveSheetActions,
+  useResponsiveSheet,
+} from "@/components/ui/responsive-sheet";
+import { FormSection, PICKER_TRIGGER_CLASS } from "@/components/form-section";
+import { toast } from "@/hooks/use-toast";
+import { errorMessage } from "@/lib/form-errors";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { meetingService } from "@/app/services/meetings";
-import apiClient from "@/app/services/api-client";
-
-interface Officer {
-  _id: string;
-  firstName?: string;
-  lastName?: string;
-  name?: string;
-  email?: string;
-  offices?: string[];
-}
-
-interface Office {
-  _id: string;
-  name: string;
-  officers?: string[];
-}
+import { officerService } from "@/app/services/officer";
+import { officeService } from "@/app/services/office";
+import { IMeeting } from "@/app/types/meetings";
+import { IOfficer } from "@/app/types/officer";
 
 const formSchema = z.object({
   title: z.string().min(2, {
@@ -92,80 +88,45 @@ const formSchema = z.object({
   }),
 });
 
-interface FormSectionProps {
-  title: string;
-  description?: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
+type FormValues = z.infer<typeof formSchema>;
+
+const getOfficerName = (officer: IOfficer): string => {
+  if (officer.firstName && officer.lastName) {
+    return `${officer.firstName} ${officer.lastName}`;
+  }
+  return officer.email || "Unknown";
+};
+
+const getInitials = (officer: IOfficer): string => {
+  if (officer.firstName && officer.lastName) {
+    return `${officer.firstName.charAt(0)}${officer.lastName.charAt(0)}`;
+  }
+  return "?";
+};
+
+interface CreateMeetingFormProps {
+  /** Called after the meeting is created (close the sheet / navigate). */
+  onSuccess?: (meeting: IMeeting) => void;
+  onCancel?: () => void;
 }
 
-function FormSection({ title, description, icon, children }: FormSectionProps) {
-  return (
-    <div className="rounded-xl border border-border bg-card">
-      <div className="flex items-center gap-3 border-b border-border p-5">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-          {icon}
-        </div>
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-          {description && (
-            <p className="text-xs text-muted-foreground">{description}</p>
-          )}
-        </div>
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
-  );
-}
-
-export function CreateMeetingForm() {
-  const router = useRouter();
-  const [officers, setOfficers] = useState<Officer[]>([]);
-  const [offices, setOffices] = useState<Office[]>([]);
-  const [loadingOfficers, setLoadingOfficers] = useState(true);
-  const [loadingOffices, setLoadingOffices] = useState(true);
+export function CreateMeetingForm({ onSuccess, onCancel }: CreateMeetingFormProps) {
+  const formId = useId();
+  const inSheet = !!useResponsiveSheet();
+  const queryClient = useQueryClient();
   const [selectedOffice, setSelectedOffice] = useState<string>("all");
 
-  useEffect(() => {
-    const fetchOfficers = async () => {
-      try {
-        const response = await apiClient.get<{ data: Officer[] }>("/officers");
-        setOfficers(response.data.data);
-      } catch (error) {
-        console.error("Failed to fetch officers:", error);
-      } finally {
-        setLoadingOfficers(false);
-      }
-    };
-
-    const fetchOffices = async () => {
-      try {
-        const response = await apiClient.get<{ data: Office[] }>("/offices");
-        setOffices(response.data.data);
-      } catch (error) {
-        console.error("Failed to fetch offices:", error);
-      } finally {
-        setLoadingOffices(false);
-      }
-    };
-
-    fetchOfficers();
-    fetchOffices();
-  }, []);
-
-  const getOfficerName = (officer: Officer): string => {
-    if (officer.firstName && officer.lastName) {
-      return `${officer.firstName} ${officer.lastName}`;
-    }
-    return officer.name || officer.email || "Unknown";
-  };
-
-  const getInitials = (officer: Officer): string => {
-    if (officer.firstName && officer.lastName) {
-      return `${officer.firstName.charAt(0)}${officer.lastName.charAt(0)}`;
-    }
-    return officer.name?.charAt(0) || "?";
-  };
+  const { data: officers = [], isLoading: loadingOfficers } = useQuery({
+    queryKey: ["officers"],
+    queryFn: () => officerService.getAll(),
+    staleTime: 60000,
+  });
+  const { data: officesData, isLoading: loadingOffices } = useQuery({
+    queryKey: ["offices"],
+    queryFn: () => officeService.getAll({ page: 1, limit: 100 }),
+    staleTime: 60000,
+  });
+  const offices = officesData?.data ?? [];
 
   const getOfficeName = (officeId: string): string => {
     const office = offices.find((o) => o._id === officeId);
@@ -180,7 +141,7 @@ export function CreateMeetingForm() {
         officer.offices?.includes(selectedOffice)
       );
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       title: "",
@@ -193,13 +154,18 @@ export function CreateMeetingForm() {
     },
   });
 
-  const selectedAttendees = form.watch("expectedAttendees");
+  const selectedAttendees = useWatch({
+    control: form.control,
+    name: "expectedAttendees",
+  });
 
   const handleSelectAll = () => {
     const allFilteredIds = filteredOfficers.map((o) => o._id);
     const currentSelected = new Set(selectedAttendees);
     allFilteredIds.forEach((id) => currentSelected.add(id));
-    form.setValue("expectedAttendees", Array.from(currentSelected));
+    form.setValue("expectedAttendees", Array.from(currentSelected), {
+      shouldValidate: true,
+    });
   };
 
   const handleDeselectAll = () => {
@@ -217,15 +183,17 @@ export function CreateMeetingForm() {
     const officeOfficerIds = officeOfficers.map((o) => o._id);
     const currentSelected = new Set(selectedAttendees);
     officeOfficerIds.forEach((id) => currentSelected.add(id));
-    form.setValue("expectedAttendees", Array.from(currentSelected));
+    form.setValue("expectedAttendees", Array.from(currentSelected), {
+      shouldValidate: true,
+    });
   };
 
   const allFilteredSelected =
     filteredOfficers.length > 0 &&
     filteredOfficers.every((o) => selectedAttendees.includes(o._id));
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
-    try {
+  const createMutation = useMutation({
+    mutationFn: (values: FormValues) => {
       const startTime = new Date(
         values.date.getFullYear(),
         values.date.getMonth(),
@@ -242,7 +210,7 @@ export function CreateMeetingForm() {
         Number(values.endTime.split(":")[1])
       ).toISOString();
 
-      await meetingService.create({
+      return meetingService.create({
         title: values.title,
         description: values.description,
         date: values.date.toISOString(),
@@ -253,15 +221,35 @@ export function CreateMeetingForm() {
         expectedAttendees: values.expectedAttendees,
         status: values.status,
       });
-      router.push("/dashboard/meetings");
-    } catch (error) {
-      console.error(error);
-    }
-  }
+    },
+    onSuccess: (_meeting, values) => {
+      queryClient.invalidateQueries({ queryKey: ["meetings"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      toast({
+        title: "Meeting created",
+        description: `“${values.title}” is scheduled for ${format(values.date, "EEE d MMM")}.`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Couldn't create meeting",
+        description: errorMessage(error),
+        variant: "destructive",
+      });
+    },
+  });
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form
+        id={formId}
+        onSubmit={form.handleSubmit((values) =>
+          createMutation.mutate(values, {
+            onSuccess: (meeting) => onSuccess?.(meeting),
+          })
+        )}
+        className="space-y-6"
+      >
         {/* Meeting Details Section */}
         <FormSection
           title="Meeting Details"
@@ -312,21 +300,27 @@ export function CreateMeetingForm() {
           description="When will this meeting take place"
           icon={<Clock className="size-4" />}
         >
-          {/* Date gets its own row until there is room for all three fields */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {/* Date gets its own row until there is room for all three fields
+              (always, inside a sheet) */}
+          <div className={cn("grid gap-4 sm:grid-cols-2", !inSheet && "lg:grid-cols-3")}>
             <FormField
               control={form.control}
               name="date"
               render={({ field }) => (
-                <FormItem className="flex flex-col sm:col-span-2 lg:col-span-1">
+                <FormItem
+                  className={cn(
+                    "flex flex-col sm:col-span-2",
+                    !inSheet && "lg:col-span-1"
+                  )}
+                >
                   <FormLabel>Date</FormLabel>
                   <Popover>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
-                          variant="outline"
+                          variant="ghost"
                           className={cn(
-                            "w-full bg-muted pl-3 text-left font-normal",
+                            PICKER_TRIGGER_CLASS,
                             !field.value && "text-muted-foreground"
                           )}
                         >
@@ -497,14 +491,14 @@ export function CreateMeetingForm() {
                 {/* Filter and Actions Row */}
                 <div className="mb-4 flex flex-wrap items-center gap-3">
                   {/* Filter by Office */}
-                  <div className="flex items-center gap-2">
-                    <Building2 className="size-4 text-muted-foreground" />
+                  <div className="flex w-full items-center gap-2 sm:w-auto">
+                    <Building2 className="size-4 shrink-0 text-muted-foreground" />
                     <Select
                       value={selectedOffice}
                       onValueChange={setSelectedOffice}
                       disabled={loadingOffices}
                     >
-                      <SelectTrigger className="h-8 w-[180px] bg-muted text-sm">
+                      <SelectTrigger className="h-10 w-full bg-muted text-sm sm:h-8 sm:w-[180px]">
                         <SelectValue placeholder="Filter by office" />
                       </SelectTrigger>
                       <SelectContent>
@@ -526,9 +520,8 @@ export function CreateMeetingForm() {
                       size="sm"
                       onClick={handleSelectAll}
                       disabled={allFilteredSelected}
-                      className="h-8 text-xs"
                     >
-                      <Check className="mr-1 size-3" />
+                      <Check />
                       Select All
                     </Button>
                     <Button
@@ -537,7 +530,6 @@ export function CreateMeetingForm() {
                       size="sm"
                       onClick={handleDeselectAll}
                       disabled={selectedAttendees.length === 0}
-                      className="h-8 text-xs"
                     >
                       Clear
                     </Button>
@@ -551,7 +543,7 @@ export function CreateMeetingForm() {
                           key={office._id}
                           type="button"
                           onClick={() => handleSelectByOffice(office._id)}
-                          className="rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                          className="rounded-full border border-border bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary sm:px-2.5 sm:py-1 sm:text-[11px]"
                         >
                           + {office.name}
                         </button>
@@ -611,7 +603,7 @@ export function CreateMeetingForm() {
                             field.onChange(Array.from(currentValues));
                           }}
                         />
-                        <div className="flex size-8 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary">
                           {getInitials(officer)}
                         </div>
                         <div className="flex-1 min-w-0">
@@ -636,21 +628,40 @@ export function CreateMeetingForm() {
             )}
           />
         </FormSection>
-
-        {/* Form Actions */}
-        <div className="flex items-center justify-end gap-3 border-t border-border pt-6">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => router.back()}
-          >
-            Cancel
-          </Button>
-          <Button type="submit" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? "Creating..." : "Create Meeting"}
-          </Button>
-        </div>
       </form>
+
+      {/* Form Actions */}
+      <ResponsiveSheetActions>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" form={formId} loading={createMutation.isPending}>
+          Create Meeting
+        </Button>
+      </ResponsiveSheetActions>
     </Form>
+  );
+}
+
+/** Schedule a meeting in a side sheet (desktop) / bottom drawer (phone). */
+export function CreateMeetingSheet({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Create meeting"
+      description="Schedule a new meeting for officers to check in"
+    >
+      <CreateMeetingForm
+        onSuccess={() => onOpenChange(false)}
+        onCancel={() => onOpenChange(false)}
+      />
+    </ResponsiveSheet>
   );
 }

@@ -92,7 +92,7 @@ export default function OfficerRegistrationForm() {
 
   return (
     <div className="min-h-screen flex items-center justify-center sm:p-4">
-      <div className="bg-white rounded-lg p-4 sm:p-8 w-full max-w-4xl">
+      <div className="bg-card rounded-lg p-4 sm:p-8 w-full max-w-4xl">
         <h1 className="text-2xl sm:text-3xl font-bold text-center mb-8">
           Officer Registration
         </h1>
@@ -103,8 +103,8 @@ export default function OfficerRegistrationForm() {
                 <div
                   className={`w-10 h-10 rounded-full flex items-center justify-center ${
                     index <= currentStep
-                      ? "bg-primary text-white"
-                      : "bg-gray-200 text-gray-600"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground"
                   }`}
                 >
                   {index + 1}
@@ -115,7 +115,7 @@ export default function OfficerRegistrationForm() {
               </div>
             ))}
           </div>
-          <div className="mt-4 h-2 bg-gray-200 rounded-full">
+          <div className="mt-4 h-2 bg-muted rounded-full">
             <div
               className="h-full bg-primary rounded-full transition-all duration-300 ease-in-out"
               style={{ width: `${((currentStep + 1) / steps.length) * 100}%` }}

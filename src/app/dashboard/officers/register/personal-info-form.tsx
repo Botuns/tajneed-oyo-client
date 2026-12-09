@@ -19,7 +19,7 @@ export function PersonalInfoForm() {
         <Label htmlFor="name">Full Name</Label>
         <Input id="name" {...register("name")} />
         {errors.name && (
-          <p className="text-sm text-red-500">
+          <p className="text-sm text-destructive">
             {errors.name.message as string}
           </p>
         )}
@@ -28,7 +28,7 @@ export function PersonalInfoForm() {
         <Label htmlFor="email">Email</Label>
         <Input id="email" type="email" {...register("email")} />
         {errors.email && (
-          <p className="text-sm text-red-500">
+          <p className="text-sm text-destructive">
             {errors.email.message as string}
           </p>
         )}
@@ -37,7 +37,7 @@ export function PersonalInfoForm() {
         <Label htmlFor="phone">Phone</Label>
         <Input id="phone" {...register("phone")} />
         {errors.phone && (
-          <p className="text-sm text-red-500">
+          <p className="text-sm text-destructive">
             {errors.phone.message as string}
           </p>
         )}
@@ -50,7 +50,7 @@ export function PersonalInfoForm() {
           {...register("position")}
         />
         {errors.position && (
-          <p className="text-sm text-red-500">
+          <p className="text-sm text-destructive">
             {errors.position.message as string}
           </p>
         )}
@@ -89,7 +89,7 @@ export function PersonalInfoForm() {
           {...register("dila")}
         />
         {errors.dila && (
-          <p className="text-sm text-red-500">
+          <p className="text-sm text-destructive">
             {errors.dila.message as string}
           </p>
         )}

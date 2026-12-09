@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, AlertCircle } from "lucide-react";
@@ -11,6 +11,7 @@ import { EditOfficerForm } from "./edit-form";
 
 export default function EditOfficerPage() {
   const params = useParams();
+  const router = useRouter();
   const officerId = params.id as string;
 
   const {
@@ -76,7 +77,11 @@ export default function EditOfficerPage() {
         </div>
       </div>
       <div className="mx-auto max-w-2xl">
-        <EditOfficerForm officer={officer} />
+        <EditOfficerForm
+          officer={officer}
+          onSuccess={() => router.push(`/dashboard/departments/${officerId}`)}
+          onCancel={() => router.back()}
+        />
       </div>
     </div>
   );

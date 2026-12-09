@@ -4,8 +4,7 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFieldArray, useForm } from "react-hook-form";
 import * as z from "zod";
-import { useRouter } from "next/navigation";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X, Plus, Building2, Mail, FileText, ListChecks } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -19,6 +18,13 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import {
+    ResponsiveSheet,
+    ResponsiveSheetActions,
+} from "@/components/ui/responsive-sheet";
+import { FormSection, FormSkeleton } from "@/components/form-section";
+import { toast } from "@/hooks/use-toast";
+import { errorMessage, setServerFieldError } from "@/lib/form-errors";
 import { officeService } from "@/app/services/office";
 import { IOffice } from "@/app/types/office";
 
@@ -35,32 +41,20 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-interface FormSectionProps {
-    title: string;
-    icon: React.ReactNode;
-    children: React.ReactNode;
-}
-
-function FormSection({ title, icon, children }: FormSectionProps) {
-    return (
-        <div className="rounded-xl border border-border bg-card">
-            <div className="flex items-center gap-3 border-b border-border p-5">
-                <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                    {icon}
-                </div>
-                <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-            </div>
-            <div className="p-5">{children}</div>
-        </div>
-    );
-}
+const SERVER_FIELD_HINTS: [RegExp, "name" | "email"][] = [
+    [/e-?mail/i, "email"],
+    [/name/i, "name"],
+];
 
 interface EditOfficeFormProps {
     office: IOffice;
+    /** Called after a successful save (close the sheet / navigate). */
+    onSuccess?: (office: IOffice) => void;
+    onCancel?: () => void;
 }
 
-export function EditOfficeForm({ office }: EditOfficeFormProps) {
-    const router = useRouter();
+export function EditOfficeForm({ office, onSuccess, onCancel }: EditOfficeFormProps) {
+    const formId = React.useId();
     const queryClient = useQueryClient();
 
     const form = useForm<FormValues>({
@@ -87,16 +81,31 @@ export function EditOfficeForm({ office }: EditOfficeFormProps) {
                 description: data.description,
                 responsibilities: data.responsibilities.map((r) => r.value),
             }),
-        onSuccess: () => {
+        onSuccess: (_updated, data) => {
             queryClient.invalidateQueries({ queryKey: ["offices"] });
             queryClient.invalidateQueries({ queryKey: ["office", office._id] });
-            router.push(`/dashboard/offices/${office._id}`);
+            toast({ title: "Office updated", description: `${data.name} was saved.` });
+        },
+        onError: (error) => {
+            const message = errorMessage(error);
+            setServerFieldError(form, message, SERVER_FIELD_HINTS);
+            toast({
+                title: "Couldn't save office",
+                description: message,
+                variant: "destructive",
+            });
         },
     });
 
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit((data) => updateMutation.mutate(data))} className="space-y-6">
+            <form
+                id={formId}
+                onSubmit={form.handleSubmit((data) =>
+                    updateMutation.mutate(data, { onSuccess: (updated) => onSuccess?.(updated) })
+                )}
+                className="space-y-6"
+            >
                 {/* Basic Info */}
                 <FormSection title="Basic Information" icon={<Building2 className="size-4" />}>
                     <div className="space-y-4">
@@ -182,6 +191,7 @@ export function EditOfficeForm({ office }: EditOfficeFormProps) {
                                                         size="icon"
                                                         onClick={() => remove(index)}
                                                         className="shrink-0 text-muted-foreground hover:text-destructive"
+                                                        aria-label="Remove responsibility"
                                                     >
                                                         <X className="size-4" />
                                                     </Button>
@@ -200,7 +210,7 @@ export function EditOfficeForm({ office }: EditOfficeFormProps) {
                             onClick={() => append({ value: "" })}
                             className="w-full"
                         >
-                            <Plus className="mr-2 size-4" />
+                            <Plus />
                             Add Responsibility
                         </Button>
                     </div>
@@ -210,17 +220,60 @@ export function EditOfficeForm({ office }: EditOfficeFormProps) {
                         </p>
                     )}
                 </FormSection>
-
-                {/* Actions */}
-                <div className="flex items-center justify-end gap-3 border-t border-border pt-6">
-                    <Button type="button" variant="outline" onClick={() => router.back()}>
-                        Cancel
-                    </Button>
-                    <Button type="submit" disabled={updateMutation.isPending}>
-                        {updateMutation.isPending ? "Saving..." : "Save Changes"}
-                    </Button>
-                </div>
             </form>
+
+            {/* Actions */}
+            <ResponsiveSheetActions>
+                <Button type="button" variant="outline" onClick={onCancel}>
+                    Cancel
+                </Button>
+                <Button type="submit" form={formId} loading={updateMutation.isPending}>
+                    Save Changes
+                </Button>
+            </ResponsiveSheetActions>
         </Form>
+    );
+}
+
+interface EditOfficeSheetProps {
+    officeId: string | null;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    /** Shown in the description while the record loads. */
+    officeName?: string;
+}
+
+/** Edit an office in a side sheet (desktop) / bottom drawer (phone). */
+export function EditOfficeSheet({ officeId, open, onOpenChange, officeName }: EditOfficeSheetProps) {
+    const { data: office, isError } = useQuery({
+        queryKey: ["office", officeId],
+        queryFn: () => officeService.getById(officeId as string),
+        enabled: open && !!officeId,
+    });
+
+    const name = office?.name ?? officeName;
+
+    return (
+        <ResponsiveSheet
+            open={open}
+            onOpenChange={onOpenChange}
+            title="Edit office"
+            description={name ? <>Update details for &ldquo;{name}&rdquo;</> : undefined}
+        >
+            {office ? (
+                <EditOfficeForm
+                    key={office._id}
+                    office={office}
+                    onSuccess={() => onOpenChange(false)}
+                    onCancel={() => onOpenChange(false)}
+                />
+            ) : isError ? (
+                <p className="py-8 text-center text-sm text-muted-foreground">
+                    This office could not be loaded. It may have been deleted.
+                </p>
+            ) : (
+                <FormSkeleton sections={3} />
+            )}
+        </ResponsiveSheet>
     );
 }

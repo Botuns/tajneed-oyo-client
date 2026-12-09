@@ -1,4 +1,6 @@
 import type { Config } from "tailwindcss";
+import animate from "tailwindcss-animate";
+import plugin from "tailwindcss/plugin";
 
 export default {
     darkMode: ["class"],
@@ -22,7 +24,8 @@ export default {
   			},
   			primary: {
   				DEFAULT: 'hsl(var(--primary))',
-  				foreground: 'hsl(var(--primary-foreground))'
+  				foreground: 'hsl(var(--primary-foreground))',
+  				hover: 'hsl(var(--primary-hover))'
   			},
   			secondary: {
   				DEFAULT: 'hsl(var(--secondary))',
@@ -38,7 +41,18 @@ export default {
   			},
   			destructive: {
   				DEFAULT: 'hsl(var(--destructive))',
-  				foreground: 'hsl(var(--destructive-foreground))'
+  				foreground: 'hsl(var(--destructive-foreground))',
+  				hover: 'hsl(var(--destructive-hover))'
+  			},
+  			btn: {
+  				DEFAULT: 'hsl(var(--btn))',
+  				hover: 'hsl(var(--btn-hover))',
+  				active: 'hsl(var(--btn-active))'
+  			},
+  			toast: {
+  				DEFAULT: 'hsl(var(--toast))',
+  				foreground: 'hsl(var(--toast-foreground))',
+  				error: 'hsl(var(--toast-error))'
   			},
   			border: 'hsl(var(--border))',
   			input: 'hsl(var(--input))',
@@ -65,8 +79,21 @@ export default {
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',
   			sm: 'calc(var(--radius) - 4px)'
+  		},
+  		boxShadow: {
+  			'btn-primary': 'var(--shadow-btn-primary)',
+  			'btn-primary-pressed': 'var(--shadow-btn-primary-pressed)',
+  			'btn-secondary': 'var(--shadow-btn-secondary)',
+  			'btn-secondary-pressed': 'var(--shadow-btn-secondary-pressed)'
   		}
   	}
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    animate,
+    // A loading button is disabled (so it can't be submitted twice) but should
+    // keep its colour; `disabled-idle:` styles only truly disabled buttons.
+    plugin(({ addVariant }) => {
+      addVariant("disabled-idle", "&:disabled:not([data-loading])");
+    }),
+  ],
 } satisfies Config;

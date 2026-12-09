@@ -1,7 +1,7 @@
 "use client";
+import * as React from "react";
 import { Suspense } from "react";
 import { OfficeTable } from "./office-table";
-// import { CreateOfficeDialog } from "./create-office-dialog";
 import {
   Card,
   CardContent,
@@ -9,18 +9,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CreateOfficeSheet } from "@/components/create-office-form";
 import { useOffices } from "@/hooks/office/queries/useOffices";
 
 export default function OfficeDashboard() {
-  const router = useRouter();
-  // function to navigate to /create
-  function navigateToCreateOffice() {
-    // navigate to create office page
-    router.push("offices/create");
-  }
+  const [createOpen, setCreateOpen] = React.useState(false);
   const { data } = useOffices({ page: 1, limit: 10 });
   const offices = data?.data ?? [];
   const totalOfficers = offices.reduce(
@@ -40,10 +35,8 @@ export default function OfficeDashboard() {
             Manage and monitor all office locations and their officers.
           </p>
         </div>
-        {/* <CreateOfficeDialog /> */}
-        {/* button to navigate to create an office */}
-        <Button onClick={navigateToCreateOffice} size="lg" className="sm:shrink-0">
-          <Plus className="mr-2 h-4 w-4" />
+        <Button onClick={() => setCreateOpen(true)} className="sm:shrink-0">
+          <Plus />
           Create Office
         </Button>
       </div>
@@ -94,10 +87,12 @@ export default function OfficeDashboard() {
         </CardHeader>
         <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
           <Suspense fallback={<div>Loading...</div>}>
-            <OfficeTable />
+            <OfficeTable onCreateOffice={() => setCreateOpen(true)} />
           </Suspense>
         </CardContent>
       </Card>
+
+      <CreateOfficeSheet open={createOpen} onOpenChange={setCreateOpen} />
     </div>
   );
 }

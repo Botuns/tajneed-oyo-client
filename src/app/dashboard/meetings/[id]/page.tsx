@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -21,21 +22,14 @@ import { AttendanceBreakdown } from "./attendance-breakdown";
 import { AttendanceRoster } from "./attendance-roster";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { toast } from "@/hooks/use-toast";
+import { errorMessage } from "@/lib/form-errors";
+import { EditMeetingSheet } from "./edit/edit-form";
 
 const STATUS_STYLES: Record<string, { bg: string; text: string; label: string }> = {
-    scheduled: { bg: "bg-blue-50", text: "text-blue-700", label: "Scheduled" },
-    SCHEDULED: { bg: "bg-blue-50", text: "text-blue-700", label: "Scheduled" },
+    scheduled: { bg: "bg-blue-50 dark:bg-blue-500/15", text: "text-blue-700 dark:text-blue-300", label: "Scheduled" },
+    SCHEDULED: { bg: "bg-blue-50 dark:bg-blue-500/15", text: "text-blue-700 dark:text-blue-300", label: "Scheduled" },
     ongoing: { bg: "bg-primary/10", text: "text-primary", label: "Ongoing" },
     ONGOING: { bg: "bg-primary/10", text: "text-primary", label: "Ongoing" },
     completed: { bg: "bg-muted", text: "text-muted-foreground", label: "Completed" },
@@ -71,6 +65,7 @@ export default function MeetingDetailPage() {
     const router = useRouter();
     const queryClient = useQueryClient();
     const meetingId = params.id as string;
+    const [editOpen, setEditOpen] = React.useState(false);
 
     const { data: meeting, isLoading } = useQuery({
         queryKey: ["meeting", meetingId],
@@ -88,7 +83,16 @@ export default function MeetingDetailPage() {
         mutationFn: () => meetingService.delete(meetingId),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["meetings"] });
+            queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+            toast({ title: "Meeting deleted" });
             router.push("/dashboard/meetings");
+        },
+        onError: (error) => {
+            toast({
+                title: "Couldn't delete meeting",
+                description: errorMessage(error),
+                variant: "destructive",
+            });
         },
     });
 
@@ -168,38 +172,32 @@ export default function MeetingDetailPage() {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
-                    <Button variant="outline" asChild className="flex-1 sm:flex-none">
-                        <Link href={`/dashboard/meetings/${meetingId}/edit`}>
-                            <Edit className="mr-2 size-4" />
-                            Edit
-                        </Link>
+                    <Button
+                        variant="outline"
+                        className="flex-1 sm:flex-none"
+                        onClick={() => setEditOpen(true)}
+                    >
+                        <Edit />
+                        Edit
                     </Button>
-                    <AlertDialog>
-                        <AlertDialogTrigger asChild>
+                    <ConfirmDialog
+                        trigger={
                             <Button variant="outline" className="flex-1 text-destructive sm:flex-none">
-                                <Trash2 className="mr-2 size-4" />
+                                <Trash2 />
                                 Delete
                             </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>Delete meeting?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    This action cannot be undone. This will permanently delete the
-                                    meeting &ldquo;{meeting.title}&rdquo; and all associated data.
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction
-                                    onClick={() => deleteMutation.mutate()}
-                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                >
-                                    {deleteMutation.isPending ? "Deleting..." : "Delete"}
-                                </AlertDialogAction>
-                            </AlertDialogFooter>
-                        </AlertDialogContent>
-                    </AlertDialog>
+                        }
+                        title="Delete meeting?"
+                        description={
+                            <>
+                                This action cannot be undone. This will permanently delete the
+                                meeting &ldquo;{meeting.title}&rdquo; and all associated data.
+                            </>
+                        }
+                        confirmLabel="Delete meeting"
+                        loading={deleteMutation.isPending}
+                        onConfirm={() => deleteMutation.mutate()}
+                    />
                 </div>
             </div>
 
@@ -239,6 +237,13 @@ export default function MeetingDetailPage() {
 
             {/* Attendance broken down by role (officers, dila qaids, mulk, guests) */}
             <AttendanceBreakdown meetingId={meetingId} />
+
+            <EditMeetingSheet
+                meetingId={meetingId}
+                meetingTitle={meeting.title}
+                open={editOpen}
+                onOpenChange={setEditOpen}
+            />
         </div>
     );
 }

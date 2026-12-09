@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { Suspense } from "react";
 import { MeetingTable } from "./meeting-table";
 import {
@@ -12,9 +11,11 @@ import {
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CreateMeetingSheet } from "@/components/create-meeting-form";
 import { useMeetings } from "@/hooks/meetings/queries/useMeetings";
 
 export default function MeetingDashboard() {
+  const [createOpen, setCreateOpen] = React.useState(false);
   const { data } = useMeetings({ page: 1, limit: 100 });
   const meetings = React.useMemo(() => data?.data ?? [], [data]);
 
@@ -44,11 +45,9 @@ export default function MeetingDashboard() {
             Manage and schedule all meetings
           </p>
         </div>
-        <Button asChild className="h-10 sm:h-9">
-          <Link href="/dashboard/meetings/create">
-            <Plus className="mr-2 size-4" />
-            Create Meeting
-          </Link>
+        <Button onClick={() => setCreateOpen(true)}>
+          <Plus />
+          Create Meeting
         </Button>
       </div>
 
@@ -120,9 +119,11 @@ export default function MeetingDashboard() {
             </div>
           }
         >
-          <MeetingTable />
+          <MeetingTable onCreateMeeting={() => setCreateOpen(true)} />
         </Suspense>
       </div>
+
+      <CreateMeetingSheet open={createOpen} onOpenChange={setCreateOpen} />
     </div>
   );
 }

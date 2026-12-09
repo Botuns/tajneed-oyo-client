@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -18,17 +19,10 @@ import { officeService } from "@/app/services/office";
 import { officerService } from "@/app/services/officer";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { toast } from "@/hooks/use-toast";
+import { errorMessage } from "@/lib/form-errors";
+import { EditOfficeSheet } from "./edit/edit-form";
 
 // GET /offices/:id returns officers populated as { id, name, email } even though
 // IOffice types them as string ids; accept both so the page doesn't render objects.
@@ -72,6 +66,7 @@ export default function OfficeDetailPage() {
     const router = useRouter();
     const queryClient = useQueryClient();
     const officeId = params.id as string;
+    const [editOpen, setEditOpen] = React.useState(false);
 
     const { data: office, isLoading } = useQuery({
         queryKey: ["office", officeId],
@@ -89,7 +84,15 @@ export default function OfficeDetailPage() {
         mutationFn: () => officeService.delete(officeId),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["offices"] });
+            toast({ title: office ? `${office.name} deleted` : "Office deleted" });
             router.push("/dashboard/offices");
+        },
+        onError: (error) => {
+            toast({
+                title: "Couldn't delete office",
+                description: errorMessage(error),
+                variant: "destructive",
+            });
         },
     });
 
@@ -165,38 +168,32 @@ export default function OfficeDetailPage() {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
-                    <Button variant="outline" asChild className="flex-1 sm:flex-none">
-                        <Link href={`/dashboard/offices/${officeId}/edit`}>
-                            <Edit className="mr-2 size-4" />
-                            Edit
-                        </Link>
+                    <Button
+                        variant="outline"
+                        className="flex-1 sm:flex-none"
+                        onClick={() => setEditOpen(true)}
+                    >
+                        <Edit />
+                        Edit
                     </Button>
-                    <AlertDialog>
-                        <AlertDialogTrigger asChild>
+                    <ConfirmDialog
+                        trigger={
                             <Button variant="outline" className="flex-1 text-destructive sm:flex-none">
-                                <Trash2 className="mr-2 size-4" />
+                                <Trash2 />
                                 Delete
                             </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>Delete office?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    This action cannot be undone. This will permanently delete the
-                                    office &ldquo;{office.name}&rdquo; and remove all officer assignments.
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction
-                                    onClick={() => deleteMutation.mutate()}
-                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                >
-                                    {deleteMutation.isPending ? "Deleting..." : "Delete"}
-                                </AlertDialogAction>
-                            </AlertDialogFooter>
-                        </AlertDialogContent>
-                    </AlertDialog>
+                        }
+                        title="Delete office?"
+                        description={
+                            <>
+                                This action cannot be undone. This will permanently delete the
+                                office &ldquo;{office.name}&rdquo; and remove all officer assignments.
+                            </>
+                        }
+                        confirmLabel="Delete office"
+                        loading={deleteMutation.isPending}
+                        onConfirm={() => deleteMutation.mutate()}
+                    />
                 </div>
             </div>
 
@@ -284,6 +281,13 @@ export default function OfficeDetailPage() {
                     )}
                 </div>
             </div>
+
+            <EditOfficeSheet
+                officeId={officeId}
+                officeName={office.name}
+                open={editOpen}
+                onOpenChange={setEditOpen}
+            />
         </div>
     );
 }

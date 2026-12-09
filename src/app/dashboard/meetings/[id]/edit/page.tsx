@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, AlertCircle } from "lucide-react";
@@ -11,6 +11,7 @@ import { EditMeetingForm } from "./edit-form";
 
 export default function EditMeetingPage() {
     const params = useParams();
+    const router = useRouter();
     const meetingId = params.id as string;
 
     const { data: meeting, isLoading, error } = useQuery({
@@ -69,7 +70,11 @@ export default function EditMeetingPage() {
 
             {/* Form */}
             <div className="mx-auto max-w-3xl">
-                <EditMeetingForm meeting={meeting} />
+                <EditMeetingForm
+                    meeting={meeting}
+                    onSuccess={() => router.push(`/dashboard/meetings/${meetingId}`)}
+                    onCancel={() => router.back()}
+                />
             </div>
         </div>
     );

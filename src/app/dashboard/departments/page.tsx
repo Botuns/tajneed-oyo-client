@@ -1,7 +1,7 @@
 "use client";
 
+import * as React from "react";
 import { Suspense } from "react";
-import Link from "next/link";
 import { Plus, Users, Shield, UserCheck, Crown, Briefcase } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -16,6 +16,7 @@ import {
 import { officerService } from "@/app/services/officer";
 import { PositionType } from "@/app/types/officer";
 import { OfficerTable } from "./officer-table";
+import { CreateOfficerSheet } from "./create/create-form";
 
 function StatCard({
   title,
@@ -43,6 +44,8 @@ function StatCard({
 }
 
 export default function OfficersDashboard() {
+  const [createOpen, setCreateOpen] = React.useState(false);
+
   const { data: officers = [] } = useQuery({
     queryKey: ["officers"],
     queryFn: () => officerService.getAll(),
@@ -74,11 +77,9 @@ export default function OfficersDashboard() {
             Manage officers, their roles, and office assignments.
           </p>
         </div>
-        <Button asChild className="h-10 sm:h-9 sm:shrink-0">
-          <Link href="/dashboard/departments/create">
-            <Plus className="mr-2 size-4" />
-            Add Officer
-          </Link>
+        <Button onClick={() => setCreateOpen(true)} className="sm:shrink-0">
+          <Plus />
+          Add Officer
         </Button>
       </div>
 
@@ -126,10 +127,12 @@ export default function OfficersDashboard() {
         </CardHeader>
         <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
           <Suspense fallback={<div>Loading...</div>}>
-            <OfficerTable />
+            <OfficerTable onAddOfficer={() => setCreateOpen(true)} />
           </Suspense>
         </CardContent>
       </Card>
+
+      <CreateOfficerSheet open={createOpen} onOpenChange={setCreateOpen} />
     </div>
   );
 }

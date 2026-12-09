@@ -13,7 +13,7 @@ interface UpcomingMeetingsProps {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-    scheduled: "bg-blue-50 text-blue-700",
+    scheduled: "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
     ongoing: "bg-primary/10 text-primary",
     completed: "bg-muted text-muted-foreground",
     cancelled: "bg-destructive/10 text-destructive",

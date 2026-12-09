@@ -2,9 +2,8 @@
 
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import * as z from "zod";
-import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
@@ -42,9 +41,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  ResponsiveSheet,
+  ResponsiveSheetActions,
+} from "@/components/ui/responsive-sheet";
+import { FormSection, PICKER_TRIGGER_CLASS } from "@/components/form-section";
+import { toast } from "@/hooks/use-toast";
+import { errorMessage, setServerFieldError } from "@/lib/form-errors";
 import { officerService } from "@/app/services/officer";
 import { officeService } from "@/app/services/office";
-import { ICreateOfficerDto, UserType, PositionType } from "@/app/types/officer";
+import {
+  ICreateOfficerDto,
+  IOfficer,
+  UserType,
+  PositionType,
+} from "@/app/types/officer";
 import { cn } from "@/lib/utils";
 
 const formSchema = z.object({
@@ -68,30 +79,21 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-function FormSection({
-  title,
-  icon,
-  children,
-}: {
-  title: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-card">
-      <div className="flex items-center gap-3 border-b border-border p-5">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-          {icon}
-        </div>
-        <h3 className="text-sm font-semibold">{title}</h3>
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
-  );
+// API conflicts (e.g. "This email is already used by ...") are also shown
+// under the field they are about.
+const SERVER_FIELD_HINTS: [RegExp, keyof FormValues][] = [
+  [/e-?mail/i, "email"],
+  [/phone/i, "phoneNumber"],
+];
+
+interface CreateOfficerFormProps {
+  /** Called after the officer is created (close the sheet / navigate). */
+  onSuccess?: (officer: IOfficer) => void;
+  onCancel?: () => void;
 }
 
-export function CreateOfficerForm() {
-  const router = useRouter();
+export function CreateOfficerForm({ onSuccess, onCancel }: CreateOfficerFormProps) {
+  const formId = React.useId();
   const queryClient = useQueryClient();
 
   const { data: officesData } = useQuery({
@@ -136,18 +138,39 @@ export function CreateOfficerForm() {
       };
       return officerService.create(dto);
     },
-    onSuccess: () => {
+    onSuccess: (_created, data) => {
       queryClient.invalidateQueries({ queryKey: ["officers"] });
-      router.push("/dashboard/departments");
+      // Office assignments change office headcounts.
+      queryClient.invalidateQueries({ queryKey: ["offices"] });
+      queryClient.invalidateQueries({ queryKey: ["office"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      toast({
+        title: "Officer added",
+        description: `${data.firstName} ${data.lastName} has been registered.`,
+      });
+    },
+    onError: (error) => {
+      const message = errorMessage(error);
+      setServerFieldError(form, message, SERVER_FIELD_HINTS);
+      toast({
+        title: "Couldn't add officer",
+        description: message,
+        variant: "destructive",
+      });
     },
   });
 
-  const selectedOffices = form.watch("offices");
+  const selectedOffices = useWatch({ control: form.control, name: "offices" });
 
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit((data) => createMutation.mutate(data))}
+        id={formId}
+        onSubmit={form.handleSubmit((data) =>
+          createMutation.mutate(data, {
+            onSuccess: (created) => onSuccess?.(created),
+          }),
+        )}
         className="space-y-6"
       >
         <FormSection
@@ -369,9 +392,9 @@ export function CreateOfficerForm() {
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
-                          variant="outline"
+                          variant="ghost"
                           className={cn(
-                            "w-full bg-muted pl-3 text-left font-normal",
+                            PICKER_TRIGGER_CLASS,
                             !field.value && "text-muted-foreground",
                           )}
                         >
@@ -405,9 +428,9 @@ export function CreateOfficerForm() {
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
-                          variant="outline"
+                          variant="ghost"
                           className={cn(
-                            "w-full bg-muted pl-3 text-left font-normal",
+                            PICKER_TRIGGER_CLASS,
                             !field.value && "text-muted-foreground",
                           )}
                         >
@@ -479,16 +502,43 @@ export function CreateOfficerForm() {
             )}
           />
         </FormSection>
-
-        <div className="flex items-center justify-end gap-3 border-t border-border pt-6">
-          <Button type="button" variant="outline" onClick={() => router.back()}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={createMutation.isPending}>
-            {createMutation.isPending ? "Creating..." : "Add Officer"}
-          </Button>
-        </div>
       </form>
+
+      <ResponsiveSheetActions>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          form={formId}
+          loading={createMutation.isPending}
+        >
+          Add Officer
+        </Button>
+      </ResponsiveSheetActions>
     </Form>
+  );
+}
+
+/** Add an officer in a side sheet (desktop) / bottom drawer (phone). */
+export function CreateOfficerSheet({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Add officer"
+      description="Register a new officer in the system"
+    >
+      <CreateOfficerForm
+        onSuccess={() => onOpenChange(false)}
+        onCancel={() => onOpenChange(false)}
+      />
+    </ResponsiveSheet>
   );
 }

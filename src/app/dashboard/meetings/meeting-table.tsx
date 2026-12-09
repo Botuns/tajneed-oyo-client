@@ -3,12 +3,14 @@
 import * as React from "react";
 import { format } from "date-fns";
 import {
+  AlertCircle,
   MoreHorizontal,
   Eye,
   Edit,
   Trash2,
   Calendar,
   MapPin,
+  Plus,
   Users,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -26,21 +28,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EmptyState } from "@/components/empty-state";
+import { toast } from "@/hooks/use-toast";
+import { errorMessage } from "@/lib/form-errors";
 import { cn } from "@/lib/utils";
+import { EditMeetingSheet } from "./[id]/edit/edit-form";
 
 const STATUS_STYLES: Record<string, string> = {
-  scheduled: "bg-blue-50 text-blue-700",
-  SCHEDULED: "bg-blue-50 text-blue-700",
+  scheduled: "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
+  SCHEDULED: "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
   ongoing: "bg-primary/10 text-primary",
   ONGOING: "bg-primary/10 text-primary",
   completed: "bg-muted text-muted-foreground",
@@ -53,14 +50,21 @@ function normalizeStatus(status: string): string {
   return status.toLowerCase();
 }
 
-export function MeetingTable() {
+export function MeetingTable({
+  onCreateMeeting,
+}: {
+  onCreateMeeting?: () => void;
+}) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { data, isLoading } = useMeetings({ page: 1, limit: 10 });
+  const { data, isLoading, isError, refetch } = useMeetings({ page: 1, limit: 10 });
   const meetings = data?.data ?? [];
 
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
   const [meetingToDelete, setMeetingToDelete] = React.useState<IMeeting | null>(null);
+  // Kept after the sheet closes so its content doesn't blank mid-animation.
+  const [meetingToEdit, setMeetingToEdit] = React.useState<IMeeting | null>(null);
+  const [editOpen, setEditOpen] = React.useState(false);
 
   const { data: officers = [] } = useQuery({
     queryKey: ["officers"],
@@ -69,11 +73,20 @@ export function MeetingTable() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => meetingService.delete(id),
-    onSuccess: () => {
+    mutationFn: (meeting: IMeeting) => meetingService.delete(meeting.id),
+    onSuccess: (_data, meeting) => {
       queryClient.invalidateQueries({ queryKey: ["meetings"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       setDeleteDialogOpen(false);
       setMeetingToDelete(null);
+      toast({ title: "Meeting deleted", description: `“${meeting.title}” was removed.` });
+    },
+    onError: (error) => {
+      toast({
+        title: "Couldn't delete meeting",
+        description: errorMessage(error),
+        variant: "destructive",
+      });
     },
   });
 
@@ -128,8 +141,9 @@ export function MeetingTable() {
     router.push(`/dashboard/meetings/${id}`);
   };
 
-  const handleEdit = (id: string) => {
-    router.push(`/dashboard/meetings/${id}/edit`);
+  const handleEdit = (meeting: IMeeting) => {
+    setMeetingToEdit(meeting);
+    setEditOpen(true);
   };
 
   const handleDeleteClick = (meeting: IMeeting) => {
@@ -139,7 +153,7 @@ export function MeetingTable() {
 
   const handleConfirmDelete = () => {
     if (meetingToDelete) {
-      deleteMutation.mutate(meetingToDelete.id);
+      deleteMutation.mutate(meetingToDelete);
     }
   };
 
@@ -159,17 +173,36 @@ export function MeetingTable() {
     );
   }
 
+  if (isError && !meetings.length) {
+    return (
+      <EmptyState
+        icon={AlertCircle}
+        title="Couldn't load meetings"
+        description="Check your connection and try again."
+        action={
+          <Button variant="outline" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
+
   if (!meetings.length) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-center">
-        <Calendar className="mb-4 size-12 text-muted-foreground/40" />
-        <h3 className="text-base font-semibold text-foreground">
-          No meetings scheduled
-        </h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Get started by creating your first meeting
-        </p>
-      </div>
+      <EmptyState
+        icon={Calendar}
+        title="No meetings scheduled"
+        description="Create a meeting to start checking officers in."
+        action={
+          onCreateMeeting && (
+            <Button onClick={onCreateMeeting}>
+              <Plus />
+              Create Meeting
+            </Button>
+          )
+        }
+      />
     );
   }
 
@@ -254,7 +287,7 @@ export function MeetingTable() {
                         <Eye className="mr-2 size-4" />
                         View Details
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleEdit(meeting.id)}>
+                      <DropdownMenuItem onClick={() => handleEdit(meeting)}>
                         <Edit className="mr-2 size-4" />
                         Edit Meeting
                       </DropdownMenuItem>
@@ -276,26 +309,27 @@ export function MeetingTable() {
       </div>
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete meeting?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the
-              meeting &ldquo;{meetingToDelete?.title}&rdquo; and all associated data.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleteMutation.isPending ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title="Delete meeting?"
+        description={
+          <>
+            This action cannot be undone. This will permanently delete the
+            meeting &ldquo;{meetingToDelete?.title}&rdquo; and all associated data.
+          </>
+        }
+        confirmLabel="Delete meeting"
+        loading={deleteMutation.isPending}
+        onConfirm={handleConfirmDelete}
+      />
+
+      <EditMeetingSheet
+        meetingId={meetingToEdit?.id ?? null}
+        meetingTitle={meetingToEdit?.title}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+      />
     </>
   );
 }

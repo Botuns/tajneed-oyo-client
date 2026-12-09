@@ -971,7 +971,7 @@ export default function CheckInPage() {
                                     statusKey(selectedMeeting.status) === "ongoing" &&
                                         "border-primary/50 bg-primary/10 text-primary",
                                     statusKey(selectedMeeting.status) === "scheduled" &&
-                                        "border-blue-500/50 bg-blue-50 text-blue-700"
+                                        "border-blue-500/50 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"
                                 )}
                             >
                                 {statusKey(selectedMeeting.status)}

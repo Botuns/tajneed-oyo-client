@@ -15,8 +15,8 @@ interface RecentAttendanceProps {
 const STATUS_STYLES: Record<AttendanceStatus, string> = {
     [AttendanceStatus.PRESENT]: "bg-primary/10 text-primary",
     [AttendanceStatus.ABSENT]: "bg-destructive/10 text-destructive",
-    [AttendanceStatus.LATE]: "bg-amber-100 text-amber-700",
-    [AttendanceStatus.EXCUSED]: "bg-blue-50 text-blue-700",
+    [AttendanceStatus.LATE]: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+    [AttendanceStatus.EXCUSED]: "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
 };
 
 export function RecentAttendance({

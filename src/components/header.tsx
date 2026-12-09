@@ -3,20 +3,38 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Calendar, ChevronDown, ChevronRight, Search } from "lucide-react";
+import {
+  Bell,
+  Calendar,
+  ChevronDown,
+  ChevronRight,
+  Monitor,
+  Moon,
+  Search,
+  Sun,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useAuth } from "@/hooks/use-auth";
+import { useTheme, type Theme } from "@/components/theme-provider";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+const THEME_OPTIONS: { value: Theme; label: string; icon: React.ElementType }[] = [
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "System", icon: Monitor },
+];
 
 // Route segments whose URL name differs from what the sidebar calls them.
 const SEGMENT_LABELS: Record<string, string> = {
@@ -56,6 +74,7 @@ export function DashboardHeader() {
   const today = formatDate(new Date());
   const router = useRouter();
   const { logout } = useAuth();
+  const { theme, setTheme } = useTheme();
 
   return (
     <header className="sticky top-0 z-50 flex h-14 items-center justify-between gap-2 border-b border-border bg-card px-4 sm:px-6">
@@ -115,7 +134,7 @@ export function DashboardHeader() {
         <Button
           variant="ghost"
           size="icon"
-          className="relative size-9"
+          className="relative size-10 sm:size-9"
           aria-label="Notifications"
         >
           <Bell className="size-[18px]" strokeWidth={1.5} />
@@ -134,13 +153,29 @@ export function DashboardHeader() {
                 <p className="text-[11px] text-muted-foreground">Branch Manager</p>
               </div>
               <ChevronDown className="size-4 text-muted-foreground" />
+              <span className="sr-only">Account and theme menu</span>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem>Profile</DropdownMenuItem>
             <DropdownMenuItem>Settings</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
+              Theme
+            </DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={theme}
+              onValueChange={(value) => setTheme(value as Theme)}
+            >
+              {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
+                <DropdownMenuRadioItem key={value} value={value} className="gap-2">
+                  <Icon className="size-4 text-muted-foreground" />
+                  {label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className="text-destructive"

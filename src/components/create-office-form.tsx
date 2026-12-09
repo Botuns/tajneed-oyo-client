@@ -4,6 +4,7 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFieldArray, useForm } from "react-hook-form";
 import * as z from "zod";
+import { Building2, FileText, ListChecks, Mail, Plus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,10 +18,14 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-// import { toast } from "@/components/ui/use-toast"
-import { cn } from "@/lib/utils";
-import { toast } from "@/hooks/use-toast";
+import {
+  ResponsiveSheet,
+  ResponsiveSheetActions,
+} from "@/components/ui/responsive-sheet";
+import { FormSection } from "@/components/form-section";
+import { errorMessage, setServerFieldError } from "@/lib/form-errors";
 import { useCreateOffice } from "@/hooks/office/mutations/useCreateOffice";
+import { IOffice } from "@/app/types/office";
 
 const formSchema = z.object({
   name: z.string().min(2, {
@@ -47,7 +52,20 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-export function CreateOfficeForm() {
+const SERVER_FIELD_HINTS: [RegExp, "name" | "email"][] = [
+  [/e-?mail/i, "email"],
+  [/name/i, "name"],
+];
+
+interface CreateOfficeFormProps {
+  /** Called after the office is created (close the sheet / navigate). */
+  onSuccess?: (office: IOffice) => void;
+  onCancel?: () => void;
+}
+
+export function CreateOfficeForm({ onSuccess, onCancel }: CreateOfficeFormProps) {
+  const formId = React.useId();
+
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -63,139 +81,198 @@ export function CreateOfficeForm() {
     name: "responsibilities",
     control: form.control,
   });
+  // Success / error snackbars come from the hook.
   const createOfficeMutation = useCreateOffice();
-  async function onSubmit(data: FormValues) {
-    // toast({
-    //   title: "You submitted the following values:",
-    //   description: (
-    //     <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4">
-    //       <code className="text-white">{JSON.stringify(data, null, 2)}</code>
-    //     </pre>
-    //   ),
-    // });
-    try {
-      const transformedData = {
+
+  function onSubmit(data: FormValues) {
+    createOfficeMutation.mutate(
+      {
         ...data,
         responsibilities: data.responsibilities.map((r) => r.value),
-      };
-      await createOfficeMutation.mutateAsync(transformedData);
-      // form.reset();
-    } catch (error: unknown) {
-      toast({
-        title: "An error occurred",
-        description: error instanceof Error ? error.message : String(error),
-      });
-    }
+      },
+      {
+        onSuccess: (office) => onSuccess?.(office),
+        onError: (error) =>
+          setServerFieldError(form, errorMessage(error), SERVER_FIELD_HINTS),
+      }
+    );
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Office Name</FormLabel>
-              <FormControl>
-                <Input placeholder="Enter office name" {...field} />
-              </FormControl>
-              <FormDescription>
-                The official name of the office or department.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="email"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Office Email</FormLabel>
-              <FormControl>
-                <Input
-                  type="email"
-                  placeholder="office@example.com"
-                  {...field}
-                />
-              </FormControl>
-              <FormDescription>
-                The official email address for this office.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="description"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Description</FormLabel>
-              <FormControl>
-                <Textarea
-                  placeholder="Enter a brief description of the office's purpose and function"
-                  className="resize-none"
-                  {...field}
-                />
-              </FormControl>
-              <FormDescription>
-                Provide a concise overview of the office&apos;s role and
-                objectives.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <div>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <FormLabel className="text-base">Responsibilities</FormLabel>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="mt-2"
-              onClick={() => append({ value: "" })}
-            >
-              Add Responsibility
-            </Button>
-          </div>
-          {fields.map((field, index) => (
+      <form
+        id={formId}
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="space-y-6"
+      >
+        <FormSection
+          title="Basic Information"
+          icon={<Building2 className="size-4" />}
+        >
+          <div className="space-y-4">
             <FormField
               control={form.control}
-              key={field.id}
-              name={`responsibilities.${index}.value`}
+              name="name"
               render={({ field }) => (
                 <FormItem>
+                  <FormLabel>Office Name</FormLabel>
                   <FormControl>
-                    <div className="flex items-center gap-2">
-                      <Input {...field} />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        onClick={() => remove(index)}
-                        className={cn("shrink-0", index === 0 && "hidden")}
-                      >
-                        ✕
-                      </Button>
-                    </div>
+                    <Input
+                      placeholder="Enter office name"
+                      className="bg-muted"
+                      {...field}
+                    />
                   </FormControl>
+                  <FormDescription>
+                    The official name of the office or department.
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
-          ))}
-          <FormMessage>
-            {form.formState.errors.responsibilities?.root?.message}
-          </FormMessage>
-        </div>
-        <Button type="submit" className="w-full">
-          {/* Create Office */}
-          {createOfficeMutation.isPending ? "Creating..." : "Create Office"}
-        </Button>
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Office Email</FormLabel>
+                  <FormControl>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        type="email"
+                        placeholder="office@example.com"
+                        className="bg-muted pl-9"
+                        {...field}
+                      />
+                    </div>
+                  </FormControl>
+                  <FormDescription>
+                    The official email address for this office.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </FormSection>
+
+        <FormSection title="Description" icon={<FileText className="size-4" />}>
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Office Description</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder="Enter a brief description of the office's purpose and function"
+                    className="min-h-[100px] resize-none bg-muted"
+                    {...field}
+                  />
+                </FormControl>
+                <FormDescription>
+                  Provide a concise overview of the office&apos;s role and
+                  objectives.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </FormSection>
+
+        <FormSection
+          title="Responsibilities"
+          icon={<ListChecks className="size-4" />}
+        >
+          <div className="space-y-3">
+            {fields.map((field, index) => (
+              <FormField
+                control={form.control}
+                key={field.id}
+                name={`responsibilities.${index}.value`}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          placeholder="Enter responsibility"
+                          className="bg-muted"
+                          {...field}
+                        />
+                        {fields.length > 1 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => remove(index)}
+                            className="shrink-0 text-muted-foreground hover:text-destructive"
+                            aria-label="Remove responsibility"
+                          >
+                            <X />
+                          </Button>
+                        )}
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => append({ value: "" })}
+              className="w-full"
+            >
+              <Plus />
+              Add Responsibility
+            </Button>
+          </div>
+          {form.formState.errors.responsibilities?.root && (
+            <p className="mt-2 text-sm text-destructive">
+              {form.formState.errors.responsibilities.root.message}
+            </p>
+          )}
+        </FormSection>
       </form>
+
+      <ResponsiveSheetActions>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          form={formId}
+          loading={createOfficeMutation.isPending}
+        >
+          Create Office
+        </Button>
+      </ResponsiveSheetActions>
     </Form>
+  );
+}
+
+/** Create an office in a side sheet (desktop) / bottom drawer (phone). */
+export function CreateOfficeSheet({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Create office"
+      description="Set up a new office or department in OYO ILAQA (Amila)"
+    >
+      <CreateOfficeForm
+        onSuccess={() => onOpenChange(false)}
+        onCancel={() => onOpenChange(false)}
+      />
+    </ResponsiveSheet>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, AlertCircle } from "lucide-react";
@@ -11,6 +11,7 @@ import { EditOfficeForm } from "./edit-form";
 
 export default function EditOfficePage() {
     const params = useParams();
+    const router = useRouter();
     const officeId = params.id as string;
 
     const { data: office, isLoading, error } = useQuery({
@@ -69,7 +70,11 @@ export default function EditOfficePage() {
 
             {/* Form */}
             <div className="mx-auto max-w-2xl">
-                <EditOfficeForm office={office} />
+                <EditOfficeForm
+                    office={office}
+                    onSuccess={() => router.push(`/dashboard/offices/${officeId}`)}
+                    onCancel={() => router.back()}
+                />
             </div>
         </div>
     );

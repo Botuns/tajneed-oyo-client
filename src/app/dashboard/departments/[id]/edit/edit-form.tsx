@@ -2,9 +2,8 @@
 
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import * as z from "zod";
-import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
@@ -42,6 +41,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  ResponsiveSheet,
+  ResponsiveSheetActions,
+} from "@/components/ui/responsive-sheet";
+import {
+  FormSection,
+  FormSkeleton,
+  PICKER_TRIGGER_CLASS,
+} from "@/components/form-section";
+import { toast } from "@/hooks/use-toast";
+import { errorMessage, setServerFieldError } from "@/lib/form-errors";
 import { officerService } from "@/app/services/officer";
 import { officeService } from "@/app/services/office";
 import {
@@ -73,30 +83,26 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-function FormSection({
-  title,
-  icon,
-  children,
-}: {
-  title: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-card">
-      <div className="flex items-center gap-3 border-b border-border p-5">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-          {icon}
-        </div>
-        <h3 className="text-sm font-semibold">{title}</h3>
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
-  );
+// API conflicts (e.g. "This email is already used by ...") are also shown
+// under the field they are about.
+const SERVER_FIELD_HINTS: [RegExp, keyof FormValues][] = [
+  [/e-?mail/i, "email"],
+  [/phone/i, "phoneNumber"],
+];
+
+interface EditOfficerFormProps {
+  officer: IOfficer;
+  /** Called after a successful save (close the sheet / navigate). */
+  onSuccess?: (officer: IOfficer) => void;
+  onCancel?: () => void;
 }
 
-export function EditOfficerForm({ officer }: { officer: IOfficer }) {
-  const router = useRouter();
+export function EditOfficerForm({
+  officer,
+  onSuccess,
+  onCancel,
+}: EditOfficerFormProps) {
+  const formId = React.useId();
   const queryClient = useQueryClient();
 
   const { data: officesData } = useQuery({
@@ -144,19 +150,40 @@ export function EditOfficerForm({ officer }: { officer: IOfficer }) {
       };
       return officerService.update(officer._id, dto);
     },
-    onSuccess: () => {
+    onSuccess: (_updated, data) => {
       queryClient.invalidateQueries({ queryKey: ["officers"] });
       queryClient.invalidateQueries({ queryKey: ["officer", officer._id] });
-      router.push(`/dashboard/departments/${officer._id}`);
+      // Office assignments change office headcounts.
+      queryClient.invalidateQueries({ queryKey: ["offices"] });
+      queryClient.invalidateQueries({ queryKey: ["office"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      toast({
+        title: "Officer updated",
+        description: `${data.firstName} ${data.lastName}'s details were saved.`,
+      });
+    },
+    onError: (error) => {
+      const message = errorMessage(error);
+      setServerFieldError(form, message, SERVER_FIELD_HINTS);
+      toast({
+        title: "Couldn't save officer",
+        description: message,
+        variant: "destructive",
+      });
     },
   });
 
-  const selectedOffices = form.watch("offices");
+  const selectedOffices = useWatch({ control: form.control, name: "offices" });
 
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit((data) => updateMutation.mutate(data))}
+        id={formId}
+        onSubmit={form.handleSubmit((data) =>
+          updateMutation.mutate(data, {
+            onSuccess: (updated) => onSuccess?.(updated),
+          }),
+        )}
         className="space-y-6"
       >
         <FormSection
@@ -372,9 +399,9 @@ export function EditOfficerForm({ officer }: { officer: IOfficer }) {
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
-                          variant="outline"
+                          variant="ghost"
                           className={cn(
-                            "w-full bg-muted pl-3 text-left font-normal",
+                            PICKER_TRIGGER_CLASS,
                             !field.value && "text-muted-foreground",
                           )}
                         >
@@ -408,9 +435,9 @@ export function EditOfficerForm({ officer }: { officer: IOfficer }) {
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
-                          variant="outline"
+                          variant="ghost"
                           className={cn(
-                            "w-full bg-muted pl-3 text-left font-normal",
+                            PICKER_TRIGGER_CLASS,
                             !field.value && "text-muted-foreground",
                           )}
                         >
@@ -446,44 +473,106 @@ export function EditOfficerForm({ officer }: { officer: IOfficer }) {
               <FormItem>
                 <FormLabel>{selectedOffices.length} offices selected</FormLabel>
                 <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-border bg-muted p-2">
-                  {offices.map((office) => (
-                    <label
-                      key={office._id}
-                      className={cn(
-                        "flex cursor-pointer items-center gap-3 rounded-lg p-2.5 transition-colors",
-                        field.value?.includes(office._id)
-                          ? "bg-primary/10"
-                          : "hover:bg-card",
-                      )}
-                    >
-                      <Checkbox
-                        checked={field.value?.includes(office._id)}
-                        onCheckedChange={(checked) => {
-                          const vals = new Set(field.value || []);
-                          if (checked) vals.add(office._id);
-                          else vals.delete(office._id);
-                          field.onChange(Array.from(vals));
-                        }}
-                      />
-                      <span className="text-sm font-medium">{office.name}</span>
-                    </label>
-                  ))}
+                  {offices.length === 0 ? (
+                    <p className="p-4 text-center text-sm text-muted-foreground">
+                      No offices available
+                    </p>
+                  ) : (
+                    offices.map((office) => (
+                      <label
+                        key={office._id}
+                        className={cn(
+                          "flex cursor-pointer items-center gap-3 rounded-lg p-2.5 transition-colors",
+                          field.value?.includes(office._id)
+                            ? "bg-primary/10"
+                            : "hover:bg-card",
+                        )}
+                      >
+                        <Checkbox
+                          checked={field.value?.includes(office._id)}
+                          onCheckedChange={(checked) => {
+                            const vals = new Set(field.value || []);
+                            if (checked) vals.add(office._id);
+                            else vals.delete(office._id);
+                            field.onChange(Array.from(vals));
+                          }}
+                        />
+                        <span className="text-sm font-medium">
+                          {office.name}
+                        </span>
+                      </label>
+                    ))
+                  )}
                 </div>
                 <FormMessage />
               </FormItem>
             )}
           />
         </FormSection>
-
-        <div className="flex items-center justify-end gap-3 border-t border-border pt-6">
-          <Button type="button" variant="outline" onClick={() => router.back()}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={updateMutation.isPending}>
-            {updateMutation.isPending ? "Saving..." : "Save Changes"}
-          </Button>
-        </div>
       </form>
+
+      <ResponsiveSheetActions>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          form={formId}
+          loading={updateMutation.isPending}
+        >
+          Save Changes
+        </Button>
+      </ResponsiveSheetActions>
     </Form>
+  );
+}
+
+interface EditOfficerSheetProps {
+  officerId: string | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Shown in the description while the record loads. */
+  officerName?: string;
+}
+
+/** Edit an officer in a side sheet (desktop) / bottom drawer (phone). */
+export function EditOfficerSheet({
+  officerId,
+  open,
+  onOpenChange,
+  officerName,
+}: EditOfficerSheetProps) {
+  const { data: officer, isError } = useQuery({
+    queryKey: ["officer", officerId],
+    queryFn: () => officerService.getById(officerId as string),
+    enabled: open && !!officerId,
+  });
+
+  const name = officer
+    ? `${officer.firstName} ${officer.lastName}`
+    : officerName;
+
+  return (
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Edit officer"
+      description={name ? `Update details for ${name}` : undefined}
+    >
+      {officer ? (
+        <EditOfficerForm
+          key={officer._id}
+          officer={officer}
+          onSuccess={() => onOpenChange(false)}
+          onCancel={() => onOpenChange(false)}
+        />
+      ) : isError ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          This officer could not be loaded. They may have been deleted.
+        </p>
+      ) : (
+        <FormSkeleton sections={4} />
+      )}
+    </ResponsiveSheet>
   );
 }

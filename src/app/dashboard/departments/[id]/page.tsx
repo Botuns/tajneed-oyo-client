@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -23,23 +24,16 @@ import { officerService } from "@/app/services/officer";
 import { officeService } from "@/app/services/office";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { toast } from "@/hooks/use-toast";
+import { errorMessage } from "@/lib/form-errors";
+import { positionBadgeClasses } from "@/lib/badge-styles";
 import {
   getOfficerFullName,
   getOfficerInitials,
-  getPositionBadgeClasses,
   getPositionTypeLabel,
 } from "@/app/types/officer";
+import { EditOfficerSheet } from "./edit/edit-form";
 
 function InfoCard({
   icon: Icon,
@@ -75,6 +69,7 @@ export default function OfficerDetailPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const officerId = params.id as string;
+  const [editOpen, setEditOpen] = React.useState(false);
 
   const { data: officer, isLoading } = useQuery({
     queryKey: ["officer", officerId],
@@ -93,7 +88,18 @@ export default function OfficerDetailPage() {
     mutationFn: () => officerService.delete(officerId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["officers"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      toast({
+        title: officer ? `${getOfficerFullName(officer)} deleted` : "Officer deleted",
+      });
       router.push("/dashboard/departments");
+    },
+    onError: (error) => {
+      toast({
+        title: "Couldn't delete officer",
+        description: errorMessage(error),
+        variant: "destructive",
+      });
     },
   });
 
@@ -161,7 +167,7 @@ export default function OfficerDetailPage() {
                   <span
                     className={cn(
                       "inline-flex rounded-full px-2 py-0.5 text-xs font-medium",
-                      getPositionBadgeClasses(officer.positionType),
+                      positionBadgeClasses(officer.positionType),
                     )}
                   >
                     {getPositionTypeLabel(officer.positionType)}
@@ -178,38 +184,32 @@ export default function OfficerDetailPage() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <Button variant="outline" asChild className="flex-1 sm:flex-none">
-            <Link href={`/dashboard/departments/${officerId}/edit`}>
-              <Edit className="mr-2 size-4" />
-              Edit
-            </Link>
+          <Button
+            variant="outline"
+            className="flex-1 sm:flex-none"
+            onClick={() => setEditOpen(true)}
+          >
+            <Edit />
+            Edit
           </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
+          <ConfirmDialog
+            trigger={
               <Button variant="outline" className="flex-1 text-destructive sm:flex-none">
-                <Trash2 className="mr-2 size-4" />
+                <Trash2 />
                 Delete
               </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete officer?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This will permanently delete {getOfficerFullName(officer)}{" "}
-                  from the system.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => deleteMutation.mutate()}
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                >
-                  {deleteMutation.isPending ? "Deleting..." : "Delete"}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+            }
+            title="Delete officer?"
+            description={
+              <>
+                This will permanently delete {getOfficerFullName(officer)} from
+                the system.
+              </>
+            }
+            confirmLabel="Delete officer"
+            loading={deleteMutation.isPending}
+            onConfirm={() => deleteMutation.mutate()}
+          />
         </div>
       </div>
 
@@ -228,7 +228,7 @@ export default function OfficerDetailPage() {
               <span
                 className={cn(
                   "inline-flex rounded-full px-2 py-0.5 text-xs font-medium",
-                  getPositionBadgeClasses(officer.positionType),
+                  positionBadgeClasses(officer.positionType),
                 )}
               >
                 {getPositionTypeLabel(officer.positionType)}
@@ -287,7 +287,7 @@ export default function OfficerDetailPage() {
                   ? "bg-primary/10 text-primary"
                   : officer.userType === "GUEST"
                     ? "bg-muted text-muted-foreground"
-                    : "bg-blue-50 text-blue-700",
+                    : "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
               )}
             >
               {officer.userType || "OFFICER"}
@@ -328,6 +328,13 @@ export default function OfficerDetailPage() {
           )}
         </div>
       </div>
+
+      <EditOfficerSheet
+        officerId={officerId}
+        officerName={getOfficerFullName(officer)}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+      />
     </div>
   );
 }

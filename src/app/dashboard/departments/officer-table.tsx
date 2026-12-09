@@ -12,6 +12,9 @@ import {
   Shield,
   Mail,
   Phone,
+  Plus,
+  Users,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,29 +34,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EmptyState } from "@/components/empty-state";
+import { toast } from "@/hooks/use-toast";
+import { errorMessage } from "@/lib/form-errors";
+import { positionBadgeClasses } from "@/lib/badge-styles";
 import { officerService } from "@/app/services/officer";
 import { officeService } from "@/app/services/office";
 import {
   IOfficer,
   getOfficerFullName,
   getOfficerInitials,
-  getPositionBadgeClasses,
   getPositionTypeLabel,
 } from "@/app/types/officer";
 import { cn } from "@/lib/utils";
+import { EditOfficerSheet } from "./[id]/edit/edit-form";
 
-export function OfficerTable() {
+export function OfficerTable({ onAddOfficer }: { onAddOfficer?: () => void }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [search, setSearch] = React.useState("");
@@ -61,8 +59,18 @@ export function OfficerTable() {
   const [officerToDelete, setOfficerToDelete] = React.useState<IOfficer | null>(
     null,
   );
+  // Kept after the sheet closes so its content doesn't blank mid-animation.
+  const [officerToEdit, setOfficerToEdit] = React.useState<IOfficer | null>(
+    null,
+  );
+  const [editOpen, setEditOpen] = React.useState(false);
 
-  const { data: officers = [], isLoading } = useQuery({
+  const {
+    data: officers = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["officers"],
     queryFn: () => officerService.getAll(),
     staleTime: 60000,
@@ -76,11 +84,20 @@ export function OfficerTable() {
   const offices = officesData?.data ?? [];
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => officerService.delete(id),
-    onSuccess: () => {
+    mutationFn: (officer: IOfficer) => officerService.delete(officer._id),
+    onSuccess: (_data, officer) => {
       queryClient.invalidateQueries({ queryKey: ["officers"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       setDeleteDialogOpen(false);
       setOfficerToDelete(null);
+      toast({ title: `${getOfficerFullName(officer)} deleted` });
+    },
+    onError: (error) => {
+      toast({
+        title: "Couldn't delete officer",
+        description: errorMessage(error),
+        variant: "destructive",
+      });
     },
   });
 
@@ -104,8 +121,10 @@ export function OfficerTable() {
 
   const handleView = (id: string) =>
     router.push(`/dashboard/departments/${id}`);
-  const handleEdit = (id: string) =>
-    router.push(`/dashboard/departments/${id}/edit`);
+  const handleEdit = (officer: IOfficer) => {
+    setOfficerToEdit(officer);
+    setEditOpen(true);
+  };
   const handleDeleteClick = (officer: IOfficer) => {
     setOfficerToDelete(officer);
     setDeleteDialogOpen(true);
@@ -122,6 +141,39 @@ export function OfficerTable() {
           </div>
         ))}
       </div>
+    );
+  }
+
+  if (isError && officers.length === 0) {
+    return (
+      <EmptyState
+        icon={AlertCircle}
+        title="Couldn't load officers"
+        description="Check your connection and try again."
+        action={
+          <Button variant="outline" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (officers.length === 0) {
+    return (
+      <EmptyState
+        icon={Users}
+        title="No officers yet"
+        description="Add the Amila and Dila Qaids so they can be invited to meetings and checked in."
+        action={
+          onAddOfficer && (
+            <Button onClick={onAddOfficer}>
+              <Plus />
+              Add Officer
+            </Button>
+          )
+        }
+      />
     );
   }
 
@@ -159,9 +211,12 @@ export function OfficerTable() {
               {filteredOfficers.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} className="h-32 text-center">
-                    <div className="text-muted-foreground">
-                      No officers found
-                    </div>
+                    <p className="text-sm font-medium text-foreground">
+                      No officers match &ldquo;{search}&rdquo;
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Try a name, email, Dila or code.
+                    </p>
                   </TableCell>
                 </TableRow>
               ) : (
@@ -205,7 +260,7 @@ export function OfficerTable() {
                           <span
                             className={cn(
                               "inline-flex rounded-full px-2 py-0.5 text-xs font-medium",
-                              getPositionBadgeClasses(officer.positionType),
+                              positionBadgeClasses(officer.positionType),
                             )}
                           >
                             {getPositionTypeLabel(officer.positionType)}
@@ -274,7 +329,7 @@ export function OfficerTable() {
                             View Details
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            onClick={() => handleEdit(officer._id)}
+                            onClick={() => handleEdit(officer)}
                           >
                             <Edit className="mr-2 size-4" />
                             Edit
@@ -302,29 +357,30 @@ export function OfficerTable() {
         </p>
       </div>
 
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete officer?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete{" "}
-              {officerToDelete && getOfficerFullName(officerToDelete)} from the
-              system.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() =>
-                officerToDelete && deleteMutation.mutate(officerToDelete._id)
-              }
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleteMutation.isPending ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title="Delete officer?"
+        description={
+          <>
+            This will permanently delete{" "}
+            {officerToDelete && getOfficerFullName(officerToDelete)} from the
+            system.
+          </>
+        }
+        confirmLabel="Delete officer"
+        loading={deleteMutation.isPending}
+        onConfirm={() =>
+          officerToDelete && deleteMutation.mutate(officerToDelete)
+        }
+      />
+
+      <EditOfficerSheet
+        officerId={officerToEdit?._id ?? null}
+        officerName={officerToEdit ? getOfficerFullName(officerToEdit) : undefined}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+      />
     </>
   );
 }

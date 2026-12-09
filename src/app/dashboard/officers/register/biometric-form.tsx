@@ -146,7 +146,7 @@ export function BiometricForm() {
             className={
               status === "enrolling"
                 ? "animate-pulse text-primary"
-                : "text-gray-400"
+                : "text-muted-foreground"
             }
           />
 

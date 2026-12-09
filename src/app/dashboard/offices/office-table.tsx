@@ -11,6 +11,9 @@ import {
   Eye,
   Edit,
   Trash2,
+  Building2,
+  Plus,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,22 +33,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EmptyState } from "@/components/empty-state";
+import { toast } from "@/hooks/use-toast";
+import { errorMessage } from "@/lib/form-errors";
 import { OfficeFilters, IOffice } from "@/app/types/office";
 import { useOffices } from "@/hooks/office/queries/useOffices";
 import { officeService } from "@/app/services/office";
+import { EditOfficeSheet } from "./[id]/edit/edit-form";
 
-export function OfficeTable() {
+export function OfficeTable({ onCreateOffice }: { onCreateOffice?: () => void }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [filters, setFilters] = React.useState<OfficeFilters>({
@@ -54,18 +52,29 @@ export function OfficeTable() {
   });
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
   const [officeToDelete, setOfficeToDelete] = React.useState<IOffice | null>(null);
+  // Kept after the sheet closes so its content doesn't blank mid-animation.
+  const [officeToEdit, setOfficeToEdit] = React.useState<IOffice | null>(null);
+  const [editOpen, setEditOpen] = React.useState(false);
 
-  const { data, isLoading, isFetching } = useOffices(filters);
+  const { data, isLoading, isFetching, isError, refetch } = useOffices(filters);
   const offices = data?.data ?? [];
   const totalOffices = offices.length;
   const totalPages = Math.ceil(totalOffices / filters.limit);
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => officeService.delete(id),
-    onSuccess: () => {
+    mutationFn: (office: IOffice) => officeService.delete(office._id),
+    onSuccess: (_data, office) => {
       queryClient.invalidateQueries({ queryKey: ["offices"] });
       setDeleteDialogOpen(false);
       setOfficeToDelete(null);
+      toast({ title: `${office.name} deleted` });
+    },
+    onError: (error) => {
+      toast({
+        title: "Couldn't delete office",
+        description: errorMessage(error),
+        variant: "destructive",
+      });
     },
   });
 
@@ -86,8 +95,9 @@ export function OfficeTable() {
     router.push(`/dashboard/offices/${id}`);
   };
 
-  const handleEdit = (id: string) => {
-    router.push(`/dashboard/offices/${id}/edit`);
+  const handleEdit = (office: IOffice) => {
+    setOfficeToEdit(office);
+    setEditOpen(true);
   };
 
   const handleDeleteClick = (office: IOffice) => {
@@ -97,7 +107,7 @@ export function OfficeTable() {
 
   const handleConfirmDelete = () => {
     if (officeToDelete) {
-      deleteMutation.mutate(officeToDelete._id);
+      deleteMutation.mutate(officeToDelete);
     }
   };
 
@@ -112,6 +122,40 @@ export function OfficeTable() {
           </div>
         ))}
       </div>
+    );
+  }
+
+  if (isError && offices.length === 0) {
+    return (
+      <EmptyState
+        icon={AlertCircle}
+        title="Couldn't load offices"
+        description="Check your connection and try again."
+        action={
+          <Button variant="outline" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
+
+  // No offices at all (not just none matching a search)
+  if (offices.length === 0 && !filters.search) {
+    return (
+      <EmptyState
+        icon={Building2}
+        title="No offices yet"
+        description="Create the Amila offices so officers can be assigned to them."
+        action={
+          onCreateOffice && (
+            <Button onClick={onCreateOffice}>
+              <Plus />
+              Create Office
+            </Button>
+          )
+        }
+      />
     );
   }
 
@@ -163,6 +207,15 @@ export function OfficeTable() {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {offices.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="h-32 text-center">
+                    <p className="text-sm font-medium text-foreground">
+                      No offices match &ldquo;{filters.search}&rdquo;
+                    </p>
+                  </TableCell>
+                </TableRow>
+              )}
               {offices.map((office) => (
                 <TableRow key={office._id}>
                   {/* overflow-wrap:anywhere lowers the column's min width so long
@@ -186,7 +239,7 @@ export function OfficeTable() {
                       {office.responsibilities.slice(0, 2).map((resp, i) => (
                         <span
                           key={i}
-                          className="inline-flex items-center rounded bg-primary/10 px-2 py-0.5 text-xs font-medium w-fit"
+                          className="inline-flex w-fit items-center rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
                         >
                           {resp}
                         </span>
@@ -212,7 +265,7 @@ export function OfficeTable() {
                           <Eye className="mr-2 size-4" />
                           View Details
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleEdit(office._id)}>
+                        <DropdownMenuItem onClick={() => handleEdit(office)}>
                           <Edit className="mr-2 size-4" />
                           Edit Office
                         </DropdownMenuItem>
@@ -267,26 +320,27 @@ export function OfficeTable() {
       </div>
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete office?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the
-              office &ldquo;{officeToDelete?.name}&rdquo; and remove all officer assignments.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleteMutation.isPending ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title="Delete office?"
+        description={
+          <>
+            This action cannot be undone. This will permanently delete the
+            office &ldquo;{officeToDelete?.name}&rdquo; and remove all officer assignments.
+          </>
+        }
+        confirmLabel="Delete office"
+        loading={deleteMutation.isPending}
+        onConfirm={handleConfirmDelete}
+      />
+
+      <EditOfficeSheet
+        officeId={officeToEdit?._id ?? null}
+        officeName={officeToEdit?.name}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+      />
     </>
   );
 }
